@@ -11,17 +11,35 @@
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="AgentGuard" Version="0.15.0" />
-      <PackageReference Include="DocumentFormat.OpenXml" Version="3.3.0" />
-      <PackageReference Include="Microsoft.Agents.AI" Version="1.26.0" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
-      <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.13" />
-      <PackageReference Include="OllamaSharp" Version="5.5.0" />
+      <PackageReference Include="AgentGuard" />
+      <PackageReference Include="DocumentFormat.OpenXml" />
+      <PackageReference Include="Microsoft.Agents.AI" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+      <PackageReference Include="Microsoft.Extensions.Http" />
+      <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+      <PackageReference Include="OllamaSharp" />
+      <PackageReference Include="PdfPig" />
     </ItemGroup>
 
     <ItemGroup>
       <Folder Include="Persistence\Migrations\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Compile Remove="Entities\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <EmbeddedResource Remove="Entities\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Remove="Entities\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <InternalsVisibleTo Include="JobAssistant.API.IntegrationTests" />
     </ItemGroup>
 
 </Project>

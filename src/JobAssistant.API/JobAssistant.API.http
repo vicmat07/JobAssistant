@@ -1,17 +1,22 @@
 @HostAddress = http://localhost:5227
 
+# 1. Create a candidate profile
+# @name createProfile
 POST {{HostAddress}}/api/profiles
 Accept: application/json
 Content-Type: application/json
 
 {
     "name": "John Doe",
+    "email": "john.doe@example.com",
+    "phone": "+1 555 0100",
+    "location": "Lisbon, Portugal",
     "summary": ".NET Software Engineer with 3 years of experience",
     "experienceItems": [
       {
         "employer": "SuperCrypto",
         "title": ".NET Fullstack Engineer",
-        "fromDate": "2019-01-01T18:49:00Z",
+        "fromDate": "2019-01-01",
         "description": "Worked as a fullstack .NET software engineer in EVM based analytics application",
         "technologies": [
           ".NET",
@@ -21,16 +26,155 @@ Content-Type: application/json
         ]
       }
     ],
+    "educationItems": [
+      {
+        "institution": "Federal University of São Francisco Valley",
+        "description": "Bachelors Degree in Computer Engineering",
+        "fromDate": "2015-01-01",
+        "toDate": "2019-12-01"
+      }
+    ],
     "languages": [
       {
         "language": "English",
-        "fluency": "fluent"
+        "fluency": "Advanced"
       }
     ],
     "skills": [
-      "Azure",
-      ".NET"
+      { "name": "Azure", "proficiency": "Intermediate" },
+      { "name": ".NET", "proficiency": "Advanced" }
     ]
 }
 
 ###
+
+# 2. Submit a job description with the id returned above
+@profileId = 00000000-0000-0000-0000-000000000000
+
+POST {{HostAddress}}/api/job-applications
+Accept: application/json
+Content-Type: application/json
+
+{
+  "candidateProfileId": "{{profileId}}",
+  "companyName": "Contoso",
+  "jobTitle": ".NET Developer",
+  "jobDescription": "Contoso is looking for a .NET Developer to build web applications. You have professional experience with .NET and SQL Server and a degree in a technical field. Experience with Azure is a plus. You communicate well in English."
+}
+
+###
+
+# 3. Poll until the status is Completed or Failed
+@referenceId = 00000000-0000-0000-0000-000000000000
+
+GET {{HostAddress}}/api/job-applications/{{referenceId}}
+
+###
+
+# 4. Download the documents
+GET {{HostAddress}}/api/job-applications/{{referenceId}}/documents/Resume
+
+###
+
+GET {{HostAddress}}/api/job-applications/{{referenceId}}/documents/CoverLetter
+
+
+###
+
+GET {{HostAddress}}/api/job-applications/{{referenceId}}/documents/FitReport
+
+###
+
+# 5. Search for jobs automatically (now and then every intervalHours, until deactivated)
+POST {{HostAddress}}/api/job-searches
+Accept: application/json
+Content-Type: application/json
+
+{
+  "candidateProfileId": "{{profileId}}",
+  "query": ".net",
+  "region": "europe",
+  "maxResults": 5,
+  "intervalHours": 24
+}
+
+###
+
+GET {{HostAddress}}/api/job-searches?candidateProfileId={{profileId}}
+
+###
+
+# 6. Decide on the jobs that need approval; approving one writes its documents
+GET {{HostAddress}}/api/job-applications?candidateProfileId={{profileId}}&status=AwaitingApproval
+
+###
+
+POST {{HostAddress}}/api/job-applications/{{referenceId}}/approve
+
+###
+
+POST {{HostAddress}}/api/job-applications/{{referenceId}}/reject
+
+###
+
+# 7. Stop a search
+@jobSearchId = 00000000-0000-0000-0000-000000000000
+
+POST {{HostAddress}}/api/job-searches/{{jobSearchId}}/deactivate
+
+
+###
+
+# 8. Or import a profile from a PDF resume (put resume.pdf next to this file)
+POST {{HostAddress}}/api/profile-imports
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="resume.pdf"
+Content-Type: application/pdf
+
+< ./resume.pdf
+--boundary--
+
+###
+
+# 9. When the import is Completed it has a candidateProfileId and warnings about what to check
+@importId = 00000000-0000-0000-0000-000000000000
+
+GET {{HostAddress}}/api/profile-imports/{{importId}}
+
+###
+
+GET {{HostAddress}}/api/profiles/{{profileId}}
+
+###
+
+# 10. Correct the draft: send the edited response of the request above
+PUT {{HostAddress}}/api/profiles/{{profileId}}
+Content-Type: application/json
+
+{
+    "name": "John Doe",
+    "summary": ".NET Software Engineer",
+    "experienceItems": [
+      {
+        "employer": "SuperCrypto",
+        "title": ".NET Fullstack Engineer",
+        "fromDate": "2019-01-01",
+        "description": "Worked as a fullstack .NET software engineer in EVM based analytics application",
+        "technologies": [".NET", "SQL Server"]
+      }
+    ],
+    "skills": [
+      { "name": ".NET", "proficiency": "Advanced" }
+    ]
+}
+
+###
+
+# 11. Approve the draft, or throw it away
+POST {{HostAddress}}/api/profiles/{{profileId}}/approve
+
+###
+
+DELETE {{HostAddress}}/api/profiles/{{profileId}}

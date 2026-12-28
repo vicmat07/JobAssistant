@@ -1,7 +1,6 @@
 namespace JobAssistant.Domain.Models;
 
 public record ClaimCheck(
-    string Claim, 
-    bool Supported, 
+    string Claim,
     string Evidence,
-    string Explanation);
+    bool Supported);

@@ -1,5 +1,14 @@
 namespace JobAssistant.Domain.Models;
 
 public record LanguageItem(
+    Guid Id,
     string Language,
-    string Fluency);
+    LanguageProficiency Fluency);
+
+public enum LanguageProficiency
+{
+    Native,
+    Beginner,
+    Intermediate,
+    Advanced
+}

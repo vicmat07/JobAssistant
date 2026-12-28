@@ -10,17 +10,45 @@ internal class CandidateProfileConfiguration : IEntityTypeConfiguration<Candidat
     {
         builder.HasKey(x => x.Id)
             .IsClustered();
-            
-        builder.Property(x => x.ExperienceItems)
-            .HasConversion(new JsonValueConverter<ICollection<ExperienceItem>>())
-            .HasColumnType("nvarchar(max)");
-            
-        builder.Property(x => x.Languages)
-            .HasConversion(new JsonValueConverter<ICollection<LanguageItem>>())
-            .HasColumnType("nvarchar(max)");
-            
-        builder.Property(x => x.Skills)
-            .HasConversion(new JsonValueConverter<ICollection<string>>())
-            .HasColumnType("nvarchar(max)");
+
+        builder.Property(x => x.Id)
+            .ValueGeneratedNever();
+
+        builder.Property(x => x.Name)
+            .HasMaxLength(200);
+
+        builder.Property(x => x.Status)
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        builder.Property(x => x.Email)
+            .HasMaxLength(254);
+
+        builder.Property(x => x.Phone)
+            .HasMaxLength(50);
+
+        builder.Property(x => x.Location)
+            .HasMaxLength(200);
+        
+        builder.HasMany(p => p.ExperienceItems)
+            .WithOne()
+            .HasForeignKey("CandidateProfileId")
+            .IsRequired();
+
+        builder.HasMany(p => p.Languages)
+            .WithOne()
+            .HasForeignKey("CandidateProfileId")
+            .IsRequired();
+
+        builder.HasMany(p => p.EducationItems)
+            .WithOne()
+            .HasForeignKey("CandidateProfileId")
+            .IsRequired();
+
+        builder.OwnsMany(p => p.Skills, skills =>
+        {
+            skills.ToJson();
+            skills.Property(x => x.Proficiency).HasConversion<string>();
+        });
     }
 }

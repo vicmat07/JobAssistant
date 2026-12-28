@@ -1,4 +1,4 @@
-﻿services:
+services:
   jobassistant.api:
     image: jobassistant.api
     build:
@@ -34,5 +34,3 @@
       
 volumes:
   sqlserver_data:
-
-

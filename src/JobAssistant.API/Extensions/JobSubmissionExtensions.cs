@@ -5,15 +5,18 @@ namespace JobAssistant.API.Extensions;
 
 public static class JobSubmissionExtensions
 {
-    public static JobSubmission ToModel(this JobSubmissionRequest request, CandidateProfile profile)
+    public static ApplicationSubmission ToModel(this JobSubmissionRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return new JobSubmission(
-            request.JobDescription, 
-            profile,
-            request.CompanyName,
-            request.JobTitle,
-            request.JobUrl);
+        return new ApplicationSubmission(
+            request.CandidateProfileId,
+            new JobInformation(
+                request.JobTitle,
+                request.CompanyName,
+                request.JobDescription,
+                request.JobUrl,
+                Location: null,
+                Requirements: []));
     }
 }

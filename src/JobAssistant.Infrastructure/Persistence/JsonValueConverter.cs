@@ -1,8 +1,20 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace JobAssistant.Infrastructure.Persistence;
 
-internal class JsonValueConverter<T>(JsonSerializerOptions? options = null) : ValueConverter<T?, string?>(
-    value => value == null ? null : JsonSerializer.Serialize(value, options),
-    json => json == null ? default : JsonSerializer.Deserialize<T>(json, options));
+/// <summary>
+/// Stores an immutable value as a JSON column. Changes are only detected when the whole value is replaced.
+/// </summary>
+internal class JsonValueConverter<T>() : ValueConverter<T, string>(
+    value => JsonSerializer.Serialize(value, JsonColumn.Options),
+    json => JsonSerializer.Deserialize<T>(json, JsonColumn.Options)!);
+
+internal static class JsonColumn
+{
+    public static readonly JsonSerializerOptions Options = new()
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+}
