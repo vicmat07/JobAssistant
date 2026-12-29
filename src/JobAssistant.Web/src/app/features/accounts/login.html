@@ -1,0 +1,92 @@
+<div class="grid min-h-dvh md:grid-cols-2">
+  <section
+    class="hidden flex-col justify-center gap-10 bg-[#2a32d9] p-12 text-white md:flex lg:p-20"
+    aria-hidden="true"
+  >
+    <p
+      class="max-w-md text-4xl leading-tight font-semibold tracking-tight text-balance lg:text-5xl"
+    >
+      See why a job fits you before you apply.
+    </p>
+    <ul class="flex max-w-md flex-col gap-5">
+      @for (item of example; track item.requirement) {
+        <li>
+          <span class="flex justify-between gap-4">
+            <span class="font-semibold">{{ item.requirement }}</span>
+            <span class="text-white/80">{{ item.evidence }}</span>
+          </span>
+          <span class="mt-2 block h-2.5 rounded-full bg-white/20">
+            <span
+              class="block h-full rounded-full"
+              [class]="item.fill"
+              [style.width]="item.width"
+            ></span>
+          </span>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <main class="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-20">
+    <div class="mx-auto w-full max-w-sm">
+      <p class="mb-10 flex items-center gap-2.5 text-lg font-semibold">
+        <img src="favicon.svg" alt="" width="28" height="28" />
+        JobAssistant
+      </p>
+      <h1>{{ register() ? 'Create an account' : 'Log in' }}</h1>
+
+      <form class="mt-8 flex flex-col gap-3" [formGroup]="form" (ngSubmit)="submit()">
+        <mat-form-field appearance="outline">
+          <mat-label>Email</mat-label>
+          <input matInput type="email" formControlName="email" autocomplete="username" />
+          <mat-error>Enter a valid email address</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Password</mat-label>
+          <input
+            matInput
+            type="password"
+            formControlName="password"
+            [autocomplete]="register() ? 'new-password' : 'current-password'"
+          />
+          @if (register()) {
+            <mat-hint
+              >At least 8 characters, with upper and lower case, a digit and a symbol</mat-hint
+            >
+          }
+          <mat-error>Enter your password</mat-error>
+        </mat-form-field>
+        @if (needsCode()) {
+          <mat-form-field appearance="outline">
+            <mat-label>Code from your authenticator app</mat-label>
+            <input
+              matInput
+              inputmode="numeric"
+              formControlName="twoFactorCode"
+              autocomplete="one-time-code"
+            />
+          </mat-form-field>
+        }
+
+        @if (error(); as error) {
+          <p class="rounded-lg bg-bad-soft px-4 py-3 text-bad" role="alert">{{ error }}</p>
+        }
+        <button matButton="filled" class="mt-3" type="submit" [disabled]="busy()">
+          {{ register() ? 'Create account' : 'Log in' }}
+        </button>
+      </form>
+
+      <p class="mt-8 text-muted">
+        @if (register()) {
+          Already have an account?
+          <a class="link" routerLink="/login" queryParamsHandling="preserve">Log in</a>
+        } @else {
+          New here?
+          <a class="link" routerLink="/register" queryParamsHandling="preserve"
+            >Create an account</a
+          >
+        }
+      </p>
+    </div>
+  </main>
+</div>

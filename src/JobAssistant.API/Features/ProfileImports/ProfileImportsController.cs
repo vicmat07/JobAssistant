@@ -3,6 +3,7 @@ using JobAssistant.Application.Common;
 using JobAssistant.Application.Features.ProfileImports;
 using JobAssistant.Application.Features.ProfileImports.Commands.ImportProfile;
 using JobAssistant.Application.Features.ProfileImports.Queries.GetProfileImport;
+using JobAssistant.Application.Features.ProfileImports.Queries.ListProfileImports;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JobAssistant.API.Features.ProfileImports;
@@ -29,6 +30,13 @@ public class ProfileImportsController : ApiControllerBase
             ? AcceptedAtAction(nameof(Get), new { importId = result.Value.Id }, result.Value)
             : ToProblem(result.Error);
     }
+
+    /// <summary>The 100 newest imports. Their warnings say what to check before a draft is approved.</summary>
+    [HttpGet]
+    [ProducesResponseType<IReadOnlyList<ProfileImportDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ProfileImportDto>>> List(
+        [FromServices] ListProfileImportsHandler handler, CancellationToken cancellationToken) =>
+        Ok(await handler.HandleAsync(cancellationToken));
 
     [HttpGet("{importId:guid}")]
     [ProducesResponseType<ProfileImportDto>(StatusCodes.Status200OK)]

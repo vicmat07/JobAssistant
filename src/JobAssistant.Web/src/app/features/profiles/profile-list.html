@@ -1,0 +1,58 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <h1>Profiles</h1>
+  <div class="flex flex-wrap gap-3">
+    <app-import-button (uploaded)="imports.reload()" />
+    <a matButton="filled" routerLink="/profiles/new"><mat-icon>add</mat-icon>New profile</a>
+  </div>
+</div>
+
+<div class="mt-8 flex flex-col gap-3">
+  @for (item of running(); track item.id) {
+    <div class="rounded-xl bg-surface-low p-5" role="status">
+      <p class="mb-3">
+        Reading <strong>{{ item.fileName }}</strong>. This takes a minute or two.
+      </p>
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'Reading ' + item.fileName" />
+    </div>
+  }
+  @for (item of failed(); track item.id) {
+    <p class="rounded-xl bg-bad-soft p-5 text-bad">
+      <strong>{{ item.fileName }}</strong> could not be imported. {{ item.error }}
+    </p>
+  }
+
+  <app-load-state [resource]="profiles" />
+  @if (profiles.hasValue()) {
+    @if (sorted().length > 0) {
+      <ul class="divide-y divide-line border-y border-line">
+        @for (profile of sorted(); track profile.id) {
+          <li>
+            <a
+              class="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 py-5 hover:bg-surface-low"
+              [routerLink]="['/profiles', profile.id]"
+            >
+              <span class="grow text-lg font-medium">{{ profile.name || 'No name found' }}</span>
+              @if (profile.status === 'Draft') {
+                <app-badge icon="rate_review" tone="warn">Draft: check and approve</app-badge>
+              } @else {
+                <app-badge icon="check" tone="good">Ready to use</app-badge>
+              }
+              <mat-icon class="text-muted" aria-hidden="true">chevron_right</mat-icon>
+            </a>
+          </li>
+        }
+      </ul>
+    } @else if (running().length === 0) {
+      <div class="rounded-xl bg-surface-low p-8">
+        <h2>Start with your experience</h2>
+        <p class="mt-2 max-w-prose text-muted">
+          A profile holds your jobs, skills and education. Every report, resume and cover letter is
+          based on it. Import a PDF resume to have it filled in for you, or type it in yourself.
+        </p>
+      </div>
+    }
+  }
+</div>
+<p class="mt-6 text-sm text-muted">
+  PDF files can have up to 10 MB and 15 pages. Scanned documents are not supported.
+</p>

@@ -1,0 +1,76 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <h1>Job searches</h1>
+  @if (profiles.hasValue() && profiles.value().length > 0) {
+    <button matButton="filled" type="button" (click)="create(profiles.value())">
+      <mat-icon>add</mat-icon>New search
+    </button>
+  }
+</div>
+<p class="mt-2 max-w-prose text-muted">
+  A search looks for remote jobs that fit a profile and puts the matches in your applications.
+  Nothing is written until you approve a match. Listings come from
+  <a class="link" href="https://jobicy.com" target="_blank" rel="noopener noreferrer">Jobicy</a>.
+</p>
+
+<div class="mt-8">
+  <app-load-state [resource]="searches" />
+  @if (searches.hasValue() && profiles.hasValue()) {
+    @if (profiles.value().length === 0) {
+      <section class="rounded-xl bg-surface-low p-8">
+        <h2>A search needs an approved profile</h2>
+        <p class="mt-2 text-muted">It decides which jobs fit you.</p>
+        <a matButton="filled" class="mt-5" routerLink="/profiles">Go to profiles</a>
+      </section>
+    } @else {
+      <ul class="divide-y divide-line border-y border-line">
+        @for (item of items(); track item.search.id) {
+          @let search = item.search;
+          <li class="flex flex-wrap items-center gap-x-6 gap-y-4 px-2 py-5">
+            <div class="min-w-0 grow basis-72">
+              <h2>{{ search.query }}</h2>
+              <p class="text-muted">
+                {{ search.region || 'Everywhere' }} · for
+                {{ profileName(search.candidateProfileId) }} · up to {{ search.maxResults }}
+                {{ search.maxResults === 1 ? 'match' : 'matches' }} every
+                {{ search.intervalHours === 1 ? 'hour' : search.intervalHours + ' hours' }}
+              </p>
+              <p class="mt-1 text-sm text-muted">
+                @if (item.running) {
+                  Searching now…
+                } @else if (search.isActive) {
+                  Next run {{ search.nextRunAt | date: 'MMM d, HH:mm' }}
+                } @else {
+                  Stopped
+                }
+                @if (search.lastRunAt) {
+                  · last run {{ search.lastRunAt | date: 'MMM d, HH:mm' }}
+                }
+              </p>
+              @if (search.lastError) {
+                <p class="mt-2 text-bad">The last run failed: {{ search.lastError }}</p>
+              }
+            </div>
+            <a
+              matButton
+              routerLink="/applications"
+              [queryParams]="{ profile: search.candidateProfileId, status: 'AwaitingApproval' }"
+              >See matches</a
+            >
+            <mat-slide-toggle
+              #toggle
+              [checked]="search.isActive"
+              [disabled]="action.busy()"
+              [aria-label]="'Search for ' + search.query"
+              (change)="setActive(search, toggle)"
+              >{{ search.isActive ? 'On' : 'Off' }}</mat-slide-toggle
+            >
+          </li>
+        } @empty {
+          <li class="px-2 py-10 text-muted">
+            No searches yet. Start one to have jobs found for you.
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

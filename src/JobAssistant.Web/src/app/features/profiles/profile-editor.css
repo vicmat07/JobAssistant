@@ -1,0 +1,26 @@
+@reference '../../../styles.css';
+
+.section {
+  @apply mb-10 flex flex-col items-start gap-4 border-t border-line pt-6 *:max-w-full;
+}
+
+.section > div,
+.item {
+  @apply w-full min-w-0;
+}
+
+.item {
+  @apply rounded-xl bg-surface-low p-4 sm:p-6;
+}
+
+.fields {
+  @apply grid gap-x-4 gap-y-3 sm:grid-cols-2;
+}
+
+.wide {
+  @apply sm:col-span-2;
+}
+
+.row {
+  @apply flex min-w-0 items-start gap-2;
+}

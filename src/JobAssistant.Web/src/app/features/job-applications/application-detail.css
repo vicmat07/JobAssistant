@@ -1,0 +1,10 @@
+@reference '../../../styles.css';
+
+/* Shows a document as it will be read: on a sheet with a comfortable line length. */
+.paper {
+  @apply mt-5 flex max-w-3xl flex-col gap-3 rounded-xl border border-line p-6 leading-relaxed sm:p-10;
+}
+
+.paper h3 {
+  @apply mt-3 border-b border-line pb-1;
+}

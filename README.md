@@ -1,6 +1,6 @@
 # JobAssistant
 
-JobAssistant is an API that matches a candidate's profile against job descriptions and writes the application for you. For each job it produces:
+JobAssistant is a web app and API that matches a candidate's profile against job descriptions and writes the application for you. For each job it produces:
 
 - a **fit report**: a score with the reason for every point, based on evidence from the profile
 - a **structured resume**, tailored to the job
@@ -22,7 +22,7 @@ It can also import a profile from a PDF resume and search for matching jobs on a
 
 ## Quick start
 
-You need [Docker](https://www.docker.com) and [Ollama](https://ollama.com). The [.NET 10 SDK](https://dotnet.microsoft.com/download) is only needed for development.
+You need [Docker](https://www.docker.com) and [Ollama](https://ollama.com). The [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node.js](https://nodejs.org) are only needed for development.
 
 1. **Get the model.** The default is a 14B model, a download of about 9 GB. A smaller one can be [configured](#configuration), at the cost of quality.
 
@@ -36,13 +36,19 @@ You need [Docker](https://www.docker.com) and [Ollama](https://ollama.com). The 
    SA_PASSWORD=<your password>
    ```
 
-3. **Start the API and the database.** The database is created and migrated at startup.
+3. **Start the app, the API and the database.** The database is created and migrated at startup.
 
    ```bash
    docker compose up --build
    ```
 
-4. **Create an account and log in.** The password needs at least 8 characters, with an uppercase letter, a lowercase letter, a digit and a symbol.
+4. **Open [http://localhost:4200](http://localhost:4200)**, create an account, and add a profile. You can type it in or import a PDF resume. Then submit a job, or start a search.
+
+### Use the API directly
+
+The API is at `http://localhost:8080`. This does the same with `curl`:
+
+1. **Create an account and log in.** The password needs at least 8 characters, with an uppercase letter, a lowercase letter, a digit and a symbol.
 
    ```bash
    curl -X POST http://localhost:8080/api/account/register \
@@ -60,7 +66,7 @@ You need [Docker](https://www.docker.com) and [Ollama](https://ollama.com). The 
    export TOKEN=<accessToken>
    ```
 
-5. **Create a profile.** The response is its id.
+2. **Create a profile.** The response is its id.
 
    ```bash
    curl -X POST http://localhost:8080/api/profiles \
@@ -82,7 +88,7 @@ You need [Docker](https://www.docker.com) and [Ollama](https://ollama.com). The 
      }'
    ```
 
-6. **Submit a job.** The API answers right away with a `referenceId` and does the work in the background.
+3. **Submit a job.** The API answers right away with a `referenceId` and does the work in the background.
 
    ```bash
    curl -X POST http://localhost:8080/api/job-applications \
@@ -94,7 +100,7 @@ You need [Docker](https://www.docker.com) and [Ollama](https://ollama.com). The 
      }'
    ```
 
-7. **Follow the progress and download the documents.**
+4. **Follow the progress and download the documents.**
 
    ```bash
    curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/job-applications/<referenceId>
@@ -198,7 +204,7 @@ flowchart TB
     ollama["<b>Ollama</b><br/>[External system]<br/>Runs the language model locally"]
     jobicy["<b>Jobicy</b><br/>[External system]<br/>Public listings of remote jobs"]
 
-    user -->|"Uses<br/>[HTTP, JSON]"| system
+    user -->|"Uses in the browser<br/>[HTTP]"| system
     system -->|"Extracts, matches, writes<br/>and checks text with<br/>[HTTP]"| ollama
     system -->|"Searches jobs in<br/>[HTTPS, JSON]"| jobicy
 
@@ -218,6 +224,7 @@ flowchart TB
     user(["<b>Job seeker</b><br/>[Person]"])
 
     subgraph boundary["JobAssistant"]
+        web["<b>Web app</b><br/>[Container: Angular, served by nginx]<br/>Pages in the browser; nginx passes<br/>requests for /api on to the API"]
         api["<b>API</b><br/>[Container: ASP.NET Core, .NET 10]<br/>REST endpoints and background workers<br/>in one process"]
         db[("<b>Database</b><br/>[Container: SQL Server 2022]<br/>Users, profiles, imports, applications,<br/>reports, drafts and searches")]
     end
@@ -225,7 +232,8 @@ flowchart TB
     ollama["<b>Ollama</b><br/>[External system]<br/>qwen2.5:14b by default"]
     jobicy["<b>Jobicy</b><br/>[External system]"]
 
-    user -->|"Uses<br/>[HTTP, JSON]"| api
+    user -->|"Uses<br/>[HTTP]"| web
+    web -->|"Calls<br/>[HTTP, JSON]"| api
     api -->|"Reads and writes<br/>[EF Core]"| db
     api -->|"Sends prompts to<br/>[HTTP]"| ollama
     api -->|"Gets listings from<br/>[HTTPS, JSON]"| jobicy
@@ -234,7 +242,7 @@ flowchart TB
     classDef internal fill:#438dd5,stroke:#2e6295,color:#fff
     classDef external fill:#6b6b6b,stroke:#4d4d4d,color:#fff
     class user person
-    class api,db internal
+    class web,api,db internal
     class ollama,jobicy external
     style boundary fill:none,stroke:#888,stroke-dasharray:5 5
 ```
@@ -246,7 +254,7 @@ Word documents are not stored: they are created from the structured content in t
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
 flowchart TB
-    user(["<b>Job seeker</b><br/>[Person]"])
+    web["<b>Web app</b><br/>[Container: Angular]"]
 
     subgraph boundary["API"]
         accounts["<b>Accounts</b><br/>ASP.NET Core Identity: registers<br/>users, issues and checks tokens"]
@@ -266,7 +274,7 @@ flowchart TB
     ollama["<b>Ollama</b><br/>[External system]"]
     jobicy["<b>Jobicy</b><br/>[External system]"]
 
-    user --> accounts -->|"who the user is"| controllers --> handlers
+    web --> accounts -->|"who the user is"| controllers --> handlers
     handlers -->|adds work| queue
     queue -->|hands out work| consumer
     consumer --> importer
@@ -280,10 +288,10 @@ flowchart TB
     agents --> ollama
     runner --> jobicy
 
-    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef internal fill:#438dd5,stroke:#2e6295,color:#fff
     classDef component fill:#85bbf0,stroke:#5d82a8,color:#000
     classDef external fill:#6b6b6b,stroke:#4d4d4d,color:#fff
-    class user person
+    class web internal
     class accounts,controllers,handlers,queue,consumer,scheduler,importer,processor,runner,writer,matcher,agents component
     class ollama,jobicy external
     style boundary fill:none,stroke:#888,stroke-dasharray:5 5
@@ -345,6 +353,8 @@ flowchart LR
 | [`JobAssistant.Infrastructure`](src/JobAssistant.Infrastructure) | Database configuration, PDF reader, Word documents, Jobicy | `Persistence` with the migrations, `Llm`, `Work` |
 | [`JobAssistant.API`](src/JobAssistant.API) | Controller, requests, account setup, search scheduler | `Common`: base controller, background worker |
 
+[`JobAssistant.Web`](src/JobAssistant.Web) is the Angular app. It is part of the solution, but only uses the API over HTTP. Its `src/app/features` has the same features as the .NET projects; `layout` has the page frame and `shared` what several features use.
+
 A new kind of data that belongs to a user has to inherit from `OwnedEntity`; the rest is automatic.
 
 To add a use case, create its folder with a handler, register the handler in the feature's `...Feature.cs` file and add an action to the controller. [`CLAUDE.md`](CLAUDE.md) describes the coding conventions.
@@ -353,7 +363,7 @@ To add a use case, create its folder with a handler, register the handler in the
 
 In Development the OpenAPI document is at `/openapi/v1.json`. Errors use the [problem details](https://www.rfc-editor.org/rfc/rfc7807) format. Enum values are sent as text, for example `"Advanced"`.
 
-Every request except those to create an account and log in needs the header `Authorization: Bearer <accessToken>`. Without a valid token the response is 401. Something that belongs to another user gives the same 404 as something that does not exist.
+Every request except those to create an account and log in needs the header `Authorization: Bearer <accessToken>`, or the login cookie that the web app uses. Without a valid login the response is 401. Something that belongs to another user gives the same 404 as something that does not exist.
 
 ### Accounts: `/api/account`
 
@@ -363,6 +373,8 @@ These endpoints are the standard ones of [ASP.NET Core Identity](https://learn.m
 |---|---|---|
 | `POST` | `/register` | Create an account with an `email` and `password`. |
 | `POST` | `/login` | Get an `accessToken`, valid for an hour, and a `refreshToken`, valid for 14 days. Five wrong passwords lock the account for five minutes. |
+| `POST` | `/login?useCookies=true` | Log in with a cookie that scripts cannot read, for use in a browser. |
+| `POST` | `/logout` | Remove the cookie. Tokens stay valid until they expire. |
 | `POST` | `/refresh` | Exchange a `refreshToken` for new tokens. |
 | `POST` | `/manage/info` | Change the password with `oldPassword` and `newPassword`. |
 | `POST` | `/manage/2fa` | Turn two-factor authentication on or off. |
@@ -387,6 +399,7 @@ A profile needs a name, at least one experience item and at least one skill.
 | Method | Path | Description |
 |---|---|---|
 | `POST` | `/` | Upload a PDF as the form field `file`. |
+| `GET` | `/` | List the 100 newest imports. |
 | `GET` | `/{id}` | Get the status (`Pending`, `Completed` or `Failed`), the warnings and the id of the draft. |
 
 ```bash
@@ -459,10 +472,28 @@ dotnet run --project src/JobAssistant.API
 
 The API listens on `http://localhost:5227`.
 
+### Run the web app outside Docker
+
+Install Node.js 26 LTS, for example with `brew install node@26`, and start the API as described above. Then:
+
+```bash
+cd src/JobAssistant.Web
+npm install
+npm start
+```
+
+The app is at `http://localhost:4200` and reloads when you change something. It passes requests for `/api` on to `http://localhost:5227`; see `proxy.conf.json`. Stop the `jobassistant.web` container first, because it uses the same port.
+
+`dotnet build` does not build the web app, so the .NET part does not need Node.js.
+
+TypeScript stays at 6.0 because Angular 22 does not support a newer version. Use `npx ng update` to upgrade Angular and TypeScript together.
+
 ### Tests
 
 ```bash
-dotnet test
+dotnet test                  # In the root of the repository
+npm test -- --watch=false    # In src/JobAssistant.Web
+npm run lint
 ```
 
 | Project | What it tests |
@@ -470,6 +501,8 @@ dotnet test
 | `JobAssistant.Domain.UnitTests` | Status changes, scoring and editing of profiles |
 | `JobAssistant.Application.UnitTests` | Matching, writing, fact checks, imports and validation, with a fake model |
 | `JobAssistant.API.IntegrationTests` | The whole API, including that users cannot reach each other's data, against a real SQL Server, with a scripted model and job source |
+
+`JobAssistant.Web` has its tests next to the code, in files that end with `.spec.ts`.
 
 The integration tests need Docker, but not Ollama.
 

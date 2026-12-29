@@ -1,4 +1,13 @@
 services:
+  jobassistant.web:
+    image: jobassistant.web
+    build:
+      context: src/JobAssistant.Web
+    ports:
+      - "4200:80"
+    depends_on:
+      - jobassistant.api
+
   jobassistant.api:
     image: jobassistant.api
     build:

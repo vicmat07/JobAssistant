@@ -2,6 +2,7 @@ using System.Security.Claims;
 using JobAssistant.Application.Common.Users;
 using JobAssistant.Infrastructure;
 using JobAssistant.Infrastructure.Features.Accounts;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
@@ -36,8 +37,19 @@ public static class AccountsFeature
         });
     }
 
-    public static void MapAccounts(this WebApplication app) =>
-        app.MapGroup("api/account").MapIdentityApi<User>().WithTags("Account");
+    public static void MapAccounts(this WebApplication app)
+    {
+        var group = app.MapGroup("api/account").WithTags("Account");
+        group.MapIdentityApi<User>();
+        // Identity has no endpoint for this. A browser cannot remove the login cookie itself, because scripts
+        // have no access to it.
+        group.MapPost("logout", async (SignInManager<User> signInManager) =>
+            {
+                await signInManager.SignOutAsync();
+                return TypedResults.NoContent();
+            })
+            .RequireAuthorization();
+    }
 
     /// <summary>Tells API clients that they have to send a token.</summary>
     public static void AddBearerToken(this OpenApiOptions options) =>

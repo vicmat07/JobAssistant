@@ -1,0 +1,40 @@
+<header class="border-b border-line">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 px-4 sm:px-6">
+    <a routerLink="/" class="flex items-center gap-2.5 py-3 text-lg font-semibold">
+      <img src="favicon.svg" alt="" width="28" height="28" />
+      JobAssistant
+    </a>
+    <nav class="order-last flex w-full gap-6 sm:order-none sm:w-auto sm:grow" aria-label="Main">
+      @for (link of links; track link.path) {
+        <a
+          class="border-b-2 border-transparent py-3 font-medium text-muted hover:text-ink sm:py-4"
+          [routerLink]="link.path"
+          routerLinkActive="border-primary! text-ink!"
+          ariaCurrentWhenActive="page"
+          >{{ link.label }}</a
+        >
+      }
+    </nav>
+    <button
+      matIconButton
+      type="button"
+      class="ml-auto"
+      aria-label="Account"
+      [matMenuTriggerFor]="menu"
+    >
+      <mat-icon>account_circle</mat-icon>
+    </button>
+    <mat-menu #menu="matMenu" xPosition="before">
+      <p class="px-3 py-2 text-sm text-muted">{{ account.email() }}</p>
+      <button mat-menu-item type="button" (click)="changePassword()">
+        <mat-icon>key</mat-icon>Change password
+      </button>
+      <button mat-menu-item type="button" (click)="logOut()">
+        <mat-icon>logout</mat-icon>Log out
+      </button>
+    </mat-menu>
+  </div>
+</header>
+<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+  <router-outlet />
+</main>

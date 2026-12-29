@@ -1,0 +1,58 @@
+<a class="link" routerLink="/applications">All applications</a>
+<h1 class="mt-3">New application</h1>
+<p class="mt-2 max-w-prose text-muted">
+  Paste the job description. If the fit is good, your resume and cover letter are written right
+  away; otherwise you see the report first and decide.
+</p>
+
+<div class="mt-6"><app-load-state [resource]="profiles" /></div>
+@if (profiles.hasValue()) {
+  <form class="mt-6 flex max-w-3xl flex-col gap-3" [formGroup]="form" (ngSubmit)="submit()">
+    <mat-form-field appearance="outline">
+      <mat-label>Profile</mat-label>
+      <mat-select formControlName="candidateProfileId">
+        @for (profile of profiles.value(); track profile.id) {
+          <mat-option [value]="profile.id">{{ profile.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Choose an approved profile</mat-error>
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Job description</mat-label>
+      <textarea
+        #description
+        matInput
+        cdkTextareaAutosize
+        cdkAutosizeMinRows="10"
+        cdkAutosizeMaxRows="24"
+        formControlName="jobDescription"
+        maxlength="20000"
+      ></textarea>
+      <mat-hint align="end">{{ description.value.length }} of 20,000 characters</mat-hint>
+      <mat-error>Paste the job description</mat-error>
+    </mat-form-field>
+
+    <h2 class="mt-4">Details</h2>
+    <p class="-mt-2 mb-2 text-muted">
+      Optional. The app looks for the title and company in the description if you leave them empty.
+    </p>
+    <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+      <mat-form-field appearance="outline">
+        <mat-label>Job title</mat-label>
+        <input matInput formControlName="jobTitle" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Company</mat-label>
+        <input matInput formControlName="companyName" />
+      </mat-form-field>
+      <mat-form-field class="sm:col-span-2" appearance="outline">
+        <mat-label>Link to the job</mat-label>
+        <input matInput type="url" formControlName="jobUrl" placeholder="https://" />
+        <mat-error>Enter a link that starts with http:// or https://</mat-error>
+      </mat-form-field>
+    </div>
+    <div>
+      <button matButton="filled" type="submit" [disabled]="action.busy()">Submit job</button>
+    </div>
+  </form>
+}

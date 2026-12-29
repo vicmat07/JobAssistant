@@ -57,6 +57,23 @@ public class AccountTests(JobAssistantFactory factory) : ApiTests(factory)
     }
 
     [Fact]
+    public async Task A_browser_logs_in_and_out_with_a_cookie()
+    {
+        var browser = _factory.CreateClient(); // Keeps cookies.
+        var account = new { email = $"{Guid.NewGuid():N}@example.com", password = Password };
+        await browser.PostAsJsonAsync("/api/account/register", account);
+
+        var login = await browser.PostAsJsonAsync("/api/account/login?useCookies=true", account);
+        var cookie = Assert.Single(login.Headers.GetValues("Set-Cookie"));
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=lax", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/api/profiles")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await browser.PostAsync("/api/account/logout", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.GetAsync("/api/profiles")).StatusCode);
+    }
+
+    [Fact]
     public async Task Users_only_reach_their_own_data()
     {
         _factory.Listings["private"] = [];
@@ -94,7 +111,7 @@ public class AccountTests(JobAssistantFactory factory) : ApiTests(factory)
 
         string[] lists =
         [
-            "/api/profiles", "/api/job-applications", "/api/job-searches",
+            "/api/profiles", "/api/profile-imports", "/api/job-applications", "/api/job-searches",
             $"/api/job-applications?candidateProfileId={profileId}", $"/api/job-searches?candidateProfileId={profileId}"
         ];
         foreach (var list in lists)

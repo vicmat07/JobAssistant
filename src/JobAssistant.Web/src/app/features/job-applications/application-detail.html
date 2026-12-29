@@ -1,0 +1,180 @@
+<a class="link" routerLink="/applications">All applications</a>
+<div class="mt-3"><app-load-state [resource]="application" /></div>
+
+@if (application.hasValue()) {
+  @let item = application.value();
+  @let job = item.jobInformation;
+  @let status = statuses[item.status];
+
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0">
+      <h1>{{ jobTitle(job.title, item.status) }}</h1>
+      <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-muted">
+        @if (job.company) {
+          <span>{{ job.company }}</span>
+        }
+        @if (job.location) {
+          <span>{{ job.location }}</span>
+        }
+        <span
+          >{{ item.jobSearchId ? 'Found' : 'Submitted' }}
+          {{ item.createdAt | date: 'mediumDate' }}</span
+        >
+        @if (sourceUrl(); as url) {
+          <a class="link" target="_blank" rel="noopener noreferrer" [href]="url">
+            {{ item.jobSearchId ? 'Original listing on Jobicy' : 'Original listing' }}
+          </a>
+        }
+      </p>
+    </div>
+    <app-badge [icon]="status.icon" [tone]="status.tone">{{ status.label }}</app-badge>
+  </div>
+
+  @if (inProgress()) {
+    <div class="mt-6 rounded-xl bg-surface-low p-5" role="status">
+      <p class="mb-3">
+        @if (item.status === 'Pending') {
+          Comparing the job with your profile. You can leave this page; the work goes on.
+        } @else {
+          Writing your resume and cover letter and checking every claim against your profile. This
+          can take a few minutes.
+        }
+      </p>
+      <mat-progress-bar mode="indeterminate" aria-label="In progress" />
+    </div>
+  }
+  @if (item.status === 'AwaitingApproval') {
+    <section class="mt-6 flex flex-wrap items-center gap-4 rounded-xl bg-warn-soft p-5 text-warn">
+      <div class="min-w-0 grow basis-72">
+        <h2>Apply for this job?</h2>
+        <p>
+          {{
+            item.jobSearchId
+              ? 'A search found this job. Your resume and cover letter are only written if you approve it.'
+              : 'The fit is weak, so nothing has been written yet. Look at the report and decide.'
+          }}
+        </p>
+      </div>
+      <button matButton="filled" type="button" [disabled]="action.busy()" (click)="approve()">
+        Write the documents
+      </button>
+      <button matButton="outlined" type="button" [disabled]="action.busy()" (click)="reject()">
+        Reject
+      </button>
+    </section>
+  }
+  @if (item.error) {
+    <p class="mt-6 rounded-xl bg-bad-soft p-5 text-bad" role="alert">
+      {{ item.error }} To try again, submit the job as a new application.
+    </p>
+  }
+
+  @if (draft(); as draft) {
+    @if (!draft.validationReport.passed) {
+      <section class="mt-6 rounded-xl bg-warn-soft p-5 text-warn">
+        <h2>Check these statements before you send anything</h2>
+        <p>Your profile does not support them:</p>
+        <ul class="mt-2 list-disc space-y-1 pl-5">
+          @for (issue of draft.validationReport.issues; track $index) {
+            <li>{{ issue }}</li>
+          }
+        </ul>
+      </section>
+    } @else {
+      <p class="mt-6 rounded-xl bg-good-soft p-5 text-good">
+        The fact check found support in your profile for every claim. It can miss exaggeration, so
+        read both documents before you send them.
+      </p>
+    }
+  }
+
+  <mat-tab-group class="mt-6" mat-stretch-tabs="false" animationDuration="0">
+    @if (item.fitReport; as report) {
+      <mat-tab label="Fit report">
+        <div class="py-8">
+          <app-fit-report [report]="report" />
+          <a matButton="outlined" class="mt-4" download [href]="documentUrl('FitReport')">
+            <mat-icon>download</mat-icon>Download as Word
+          </a>
+        </div>
+      </mat-tab>
+    }
+    @if (draft(); as draft) {
+      <mat-tab label="Resume">
+        @let resume = draft.resume;
+        <div class="py-8">
+          <a matButton="filled" download [href]="documentUrl('Resume')"
+            ><mat-icon>download</mat-icon>Download as Word</a
+          >
+          <article class="paper">
+            <h2 class="text-2xl!">{{ resume.candidateName }}</h2>
+            <p class="font-medium">{{ resume.headline }}</p>
+            <p class="flex flex-wrap gap-x-4 text-muted">
+              @for (contact of [resume.email, resume.phone, resume.location]; track $index) {
+                @if (contact) {
+                  <span>{{ contact }}</span>
+                }
+              }
+            </p>
+            @if (resume.professionalSummary) {
+              <h3>Summary</h3>
+              <p>{{ resume.professionalSummary }}</p>
+            }
+            @if (resume.coreSkills.length > 0) {
+              <h3>Skills</h3>
+              <p>{{ resume.coreSkills.join(', ') }}</p>
+            }
+            <h3>Experience</h3>
+            @for (position of resume.experience; track $index) {
+              <div class="mb-4">
+                <p class="flex flex-wrap justify-between gap-x-4">
+                  <span class="font-medium">{{ position.title }}, {{ position.employer }}</span>
+                  <span class="text-muted">{{ position.dates }}</span>
+                </p>
+                <ul class="list-disc pl-5">
+                  @for (bullet of position.bullets; track $index) {
+                    <li>{{ bullet }}</li>
+                  }
+                </ul>
+                @if (position.technologies.length > 0) {
+                  <p class="text-muted">{{ position.technologies.join(', ') }}</p>
+                }
+              </div>
+            }
+            @if (resume.education.length > 0) {
+              <h3>Education</h3>
+              @for (education of resume.education; track $index) {
+                <p>{{ education }}</p>
+              }
+            }
+            @if (resume.languages.length > 0) {
+              <h3>Languages</h3>
+              <p>{{ resume.languages.join(', ') }}</p>
+            }
+          </article>
+        </div>
+      </mat-tab>
+      <mat-tab label="Cover letter">
+        @let letter = draft.coverLetter;
+        <div class="py-8">
+          <a matButton="filled" download [href]="documentUrl('CoverLetter')"
+            ><mat-icon>download</mat-icon>Download as Word</a
+          >
+          <article class="paper whitespace-pre-line">
+            <p>{{ letter.greeting }}</p>
+            <p>{{ letter.opening }}</p>
+            @for (paragraph of letter.body; track $index) {
+              <p>{{ paragraph }}</p>
+            }
+            <p>{{ letter.closing }}</p>
+            <p>{{ letter.signOff }}</p>
+            <p>{{ letter.candidateName }}</p>
+          </article>
+        </div>
+      </mat-tab>
+    }
+    <mat-tab label="Job description">
+      <p class="max-w-prose py-8 whitespace-pre-line">{{ job.description }}</p>
+    </mat-tab>
+  </mat-tab-group>
+}

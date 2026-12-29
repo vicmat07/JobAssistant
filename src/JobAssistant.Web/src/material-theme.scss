@@ -1,0 +1,26 @@
+@use '@angular/material' as mat;
+
+html {
+  // Follows the light or dark setting of the operating system.
+  color-scheme: light dark;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$blue-palette,
+        tertiary: mat.$cyan-palette,
+      ),
+      typography: 'Figtree Variable, system-ui, sans-serif',
+      density: 0,
+    )
+  );
+
+  // The generated surfaces have a pink tint.
+  @include mat.theme-overrides(
+    (
+      surface: light-dark(#ffffff, #121318),
+      surface-container-low: light-dark(#f3f5fb, #1b1d25),
+      surface-container-high: light-dark(#e4e8f3, #2a2d38),
+    )
+  );
+}

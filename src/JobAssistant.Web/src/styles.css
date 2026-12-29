@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import '@material-symbols/font-400/outlined.css';
+
+/* Makes the colours of the Material theme available as Tailwind classes, such as bg-surface-low. */
+@theme inline {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+
+  --color-primary: var(--mat-sys-primary);
+  --color-on-primary: var(--mat-sys-on-primary);
+  --color-surface: var(--mat-sys-surface);
+  --color-surface-low: var(--mat-sys-surface-container-low);
+  --color-surface-high: var(--mat-sys-surface-container-high);
+  --color-ink: var(--mat-sys-on-surface);
+  --color-muted: var(--mat-sys-on-surface-variant);
+  --color-line: var(--mat-sys-outline-variant);
+
+  /* What a verdict or status means: the same three colours everywhere. */
+  --color-good: light-dark(#14703f, #7ddba0);
+  --color-good-soft: light-dark(#dcf5e5, #143a25);
+  --color-warn: light-dark(#8a5300, #ffc266);
+  --color-warn-soft: light-dark(#ffefd2, #43300e);
+  --color-warn-fill: light-dark(#f0a429, #e39a22);
+  --color-bad: light-dark(#b3261e, #ffb4ab);
+  --color-bad-soft: light-dark(#fde7e4, #4c1d19);
+}
+
+@layer base {
+  body {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  h1 {
+    font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.25rem);
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 650;
+    line-height: 1.3;
+  }
+
+  h3 {
+    font-weight: 650;
+  }
+}
+
+@utility link {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

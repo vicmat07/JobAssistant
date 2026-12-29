@@ -1,0 +1,288 @@
+<a class="link inline-flex items-center gap-1" routerLink="/profiles">All profiles</a>
+<h1 class="mt-3">{{ !id() ? 'New profile' : isDraft() ? 'Check this draft' : 'Edit profile' }}</h1>
+@if (!isDraft()) {
+  <p class="mt-2 max-w-prose text-muted">
+    Be specific: only what is written here can count as evidence for a job or appear in a resume.
+  </p>
+}
+
+<div class="mt-6"><app-load-state [resource]="profile" /></div>
+
+@if (isDraft()) {
+  <section class="mt-6 rounded-xl bg-warn-soft p-5 text-warn sm:p-6">
+    <h2>Read this before you approve</h2>
+    <p class="mt-1 max-w-prose">
+      This profile was read from your PDF by a language model. Compare it with your resume, because
+      mistakes here end up in your applications.
+    </p>
+    @if (warningsUnavailable()) {
+      <p class="mt-3 font-medium">The warnings of the import could not be loaded.</p>
+    }
+    @if (warnings().length > 0) {
+      <ul class="mt-3 list-disc space-y-1 pl-5">
+        @for (warning of warnings(); track $index) {
+          <li>{{ warning }}</li>
+        }
+      </ul>
+    }
+  </section>
+}
+
+@if (!id() || profile.hasValue()) {
+  <form class="mt-8" [formGroup]="form()" (ngSubmit)="save()">
+    <section class="section">
+      <h2>About you</h2>
+      <div class="fields">
+        <mat-form-field appearance="outline">
+          <mat-label>Name</mat-label>
+          <input matInput formControlName="name" maxlength="200" autocomplete="name" />
+          <mat-error>Enter your name</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Location</mat-label>
+          <input matInput formControlName="location" maxlength="200" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Email</mat-label>
+          <input
+            matInput
+            type="email"
+            formControlName="email"
+            maxlength="254"
+            autocomplete="email"
+          />
+          <mat-hint>Never sent to the language model</mat-hint>
+          <mat-error>Enter a valid email address</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Phone</mat-label>
+          <input matInput type="tel" formControlName="phone" maxlength="50" autocomplete="tel" />
+          <mat-hint>Never sent to the language model</mat-hint>
+        </mat-form-field>
+        <mat-form-field class="wide" appearance="outline">
+          <mat-label>Summary</mat-label>
+          <textarea
+            matInput
+            cdkTextareaAutosize
+            cdkAutosizeMinRows="3"
+            formControlName="summary"
+          ></textarea>
+        </mat-form-field>
+      </div>
+    </section>
+
+    <section class="section" formArrayName="experienceItems">
+      <h2>Experience</h2>
+      @let jobs = form().controls.experienceItems;
+      @for (job of jobs.controls; track job; let i = $index) {
+        <fieldset class="item" [formGroupName]="i">
+          <legend class="sr-only">Job {{ i + 1 }}</legend>
+          <div class="fields">
+            <mat-form-field appearance="outline">
+              <mat-label>Job title</mat-label>
+              <input matInput formControlName="title" maxlength="100" />
+              <mat-error>Enter the job title</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Employer</mat-label>
+              <input matInput formControlName="employer" maxlength="100" />
+              <mat-error>Enter the employer</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Start date</mat-label>
+              <input matInput type="date" formControlName="fromDate" />
+              <mat-error>Enter the start date</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>End date</mat-label>
+              <input matInput type="date" formControlName="toDate" />
+              <mat-hint>Leave empty if you still work here</mat-hint>
+            </mat-form-field>
+            @if (job.hasError('period')) {
+              <p class="wide text-bad" role="alert">The end date is before the start date.</p>
+            }
+            <mat-form-field class="wide" appearance="outline">
+              <mat-label>What you did and achieved</mat-label>
+              <textarea
+                matInput
+                cdkTextareaAutosize
+                cdkAutosizeMinRows="3"
+                formControlName="description"
+                maxlength="4000"
+              ></textarea>
+              <mat-error>Describe what you did</mat-error>
+            </mat-form-field>
+            <mat-form-field class="wide" appearance="outline">
+              <mat-label>Technologies</mat-label>
+              <input matInput formControlName="technologies" placeholder="C#, SQL Server, Azure" />
+              <mat-hint>Separate them with commas</mat-hint>
+            </mat-form-field>
+          </div>
+          <button matButton type="button" (click)="jobs.removeAt(i); jobs.markAsDirty()">
+            <mat-icon>delete</mat-icon>Remove this job
+          </button>
+        </fieldset>
+      } @empty {
+        <p class="text-bad">Add at least one job.</p>
+      }
+      <button
+        matButton="tonal"
+        type="button"
+        (click)="jobs.push(newExperience()); jobs.markAsDirty()"
+      >
+        <mat-icon>add</mat-icon>Add a job
+      </button>
+    </section>
+
+    <section class="section" formArrayName="skills">
+      <h2>Skills</h2>
+      @let skills = form().controls.skills;
+      <div class="grid gap-x-8 lg:grid-cols-2">
+        @for (skill of skills.controls; track skill; let i = $index) {
+          <div class="row" [formGroupName]="i">
+            <mat-form-field class="grow" appearance="outline">
+              <mat-label>Skill</mat-label>
+              <input matInput formControlName="name" />
+              <mat-error>Enter the skill</mat-error>
+            </mat-form-field>
+            <mat-form-field class="w-36 sm:w-40" appearance="outline">
+              <mat-label>Level</mat-label>
+              <mat-select formControlName="proficiency">
+                @for (level of skillLevels; track level) {
+                  <mat-option [value]="level">{{ level }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button
+              matIconButton
+              type="button"
+              class="mt-1"
+              [attr.aria-label]="'Remove skill ' + skill.controls.name.value"
+              (click)="skills.removeAt(i); skills.markAsDirty()"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+      @if (skills.length === 0) {
+        <p class="text-bad">Add at least one skill.</p>
+      }
+      <button
+        matButton="tonal"
+        type="button"
+        (click)="skills.push(newSkill()); skills.markAsDirty()"
+      >
+        <mat-icon>add</mat-icon>Add a skill
+      </button>
+    </section>
+
+    <section class="section" formArrayName="educationItems">
+      <h2>Education</h2>
+      @let education = form().controls.educationItems;
+      @for (item of education.controls; track item; let i = $index) {
+        <fieldset class="item" [formGroupName]="i">
+          <legend class="sr-only">Education {{ i + 1 }}</legend>
+          <div class="fields">
+            <mat-form-field appearance="outline">
+              <mat-label>Institution</mat-label>
+              <input matInput formControlName="institution" maxlength="100" />
+              <mat-error>Enter the institution</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Degree or course</mat-label>
+              <input matInput formControlName="description" maxlength="500" />
+              <mat-error>Enter the degree or course</mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Start date</mat-label>
+              <input matInput type="date" formControlName="fromDate" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>End date</mat-label>
+              <input matInput type="date" formControlName="toDate" />
+            </mat-form-field>
+            @if (item.hasError('period')) {
+              <p class="wide text-bad" role="alert">The end date is before the start date.</p>
+            }
+          </div>
+          <button matButton type="button" (click)="education.removeAt(i); education.markAsDirty()">
+            <mat-icon>delete</mat-icon>Remove this education
+          </button>
+        </fieldset>
+      }
+      <button
+        matButton="tonal"
+        type="button"
+        (click)="education.push(newEducation()); education.markAsDirty()"
+      >
+        <mat-icon>add</mat-icon>Add education
+      </button>
+    </section>
+
+    <section class="section" formArrayName="languages">
+      <h2>Languages</h2>
+      @let languages = form().controls.languages;
+      <div class="grid gap-x-8 lg:grid-cols-2">
+        @for (item of languages.controls; track item; let i = $index) {
+          <div class="row" [formGroupName]="i">
+            <mat-form-field class="grow" appearance="outline">
+              <mat-label>Language</mat-label>
+              <input matInput formControlName="language" maxlength="30" />
+              <mat-error>Enter the language</mat-error>
+            </mat-form-field>
+            <mat-form-field class="w-36 sm:w-40" appearance="outline">
+              <mat-label>Level</mat-label>
+              <mat-select formControlName="fluency">
+                @for (level of languageLevels; track level) {
+                  <mat-option [value]="level">{{ level }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button
+              matIconButton
+              type="button"
+              class="mt-1"
+              [attr.aria-label]="'Remove language ' + item.controls.language.value"
+              (click)="languages.removeAt(i); languages.markAsDirty()"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+      <button
+        matButton="tonal"
+        type="button"
+        (click)="languages.push(newLanguage()); languages.markAsDirty()"
+      >
+        <mat-icon>add</mat-icon>Add a language
+      </button>
+    </section>
+
+    <div class="sticky bottom-0 z-10 flex flex-wrap gap-3 border-t border-line bg-surface py-4">
+      @if (isDraft()) {
+        <button
+          matButton="filled"
+          type="button"
+          [disabled]="action.busy()"
+          (click)="approve(id()!)"
+        >
+          Save and approve
+        </button>
+        <button matButton="outlined" type="submit" [disabled]="action.busy()">Save draft</button>
+        <button
+          matButton
+          type="button"
+          class="sm:ml-auto"
+          [disabled]="action.busy()"
+          (click)="discard(id()!)"
+        >
+          Discard draft
+        </button>
+      } @else {
+        <button matButton="filled" type="submit" [disabled]="action.busy()">Save profile</button>
+      }
+    </div>
+  </form>
+}

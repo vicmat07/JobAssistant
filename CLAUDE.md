@@ -8,6 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 * **Run API:** `dotnet run --project src/{ProjectName}.API`
 * **Run all tests:** `dotnet test`
 * **Run specific test project:** `dotnet test tests/{ProjectName}.Application.UnitTests`
+* **Web app** (in `src/{ProjectName}.Web`): `npm start`, `npm run build`, `npm test -- --watch=false`, `npm run lint`
 * **Format code:** `dotnet format`
 * **Add EF Core migration:** `dotnet ef migrations add <MigrationName> --project src/{ProjectName}.Infrastructure --startup-project src/{ProjectName}.API`
 * **Update database:** `dotnet ef database update --project src/{ProjectName}.Infrastructure --startup-project src/{ProjectName}.API`
@@ -60,6 +61,15 @@ This solution follows strict **Clean Architecture** principles. Dependencies poi
   * Keep controller actions thin—only bind request parameters, call the corresponding handler (injected into the action with `[FromServices]`), and return an `ActionResult<T>`.
   * Decorate endpoints with `[ProducesResponseType]` attributes for accurate OpenAPI/Swagger generation.
   * Never inject `DbContext` or repositories directly into controllers.
+
+### 5. `src/{ProjectName}.Web` (Angular Front End)
+* **Dependencies:** none on the .NET projects; it only uses the API over HTTP, always with relative `/api` addresses.
+* **Contains:** `src/app/features/<feature>` with the same features as the .NET projects, `layout` and `shared`.
+* **Rules:**
+  * Use standalone components, signals, `httpResource` for loading and a service per feature for changes. Run changes through `injectAction()`, which reports errors to the user.
+  * Use Angular Material for controls and Tailwind for layout. Take colours from the theme in `src/styles.css`, so that dark mode works.
+  * The login is an HttpOnly cookie. Never store passwords or tokens in the browser.
+  * When a DTO or enum of the API changes, update the feature's `*.models.ts`.
 
 ## Coding Conventions & Patterns
 
