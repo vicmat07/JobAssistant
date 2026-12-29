@@ -22,7 +22,7 @@ namespace JobAssistant.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.ApplicationDraft", b =>
+            modelBuilder.Entity("JobAssistant.Domain.JobApplications.ApplicationDraft", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -62,7 +62,7 @@ namespace JobAssistant.Infrastructure.Persistence.Migrations
                     b.ToTable("ApplicationDrafts", (string)null);
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.ApplicationSubmission", b =>
+            modelBuilder.Entity("JobAssistant.Domain.JobApplications.ApplicationSubmission", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -89,6 +89,9 @@ namespace JobAssistant.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("JobSearchId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("SourceJobId")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -105,6 +108,8 @@ namespace JobAssistant.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("JobSearchId");
 
+                    b.HasIndex("OwnerId");
+
                     b.HasIndex("Status");
 
                     b.HasIndex("CandidateProfileId", "SourceJobId");
@@ -112,7 +117,111 @@ namespace JobAssistant.Infrastructure.Persistence.Migrations
                     b.ToTable("ApplicationSubmissions");
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.CandidateProfile", b =>
+            modelBuilder.Entity("JobAssistant.Domain.JobSearches.JobSearch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("IntervalHours")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("LastRunAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("MaxResults")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("NextRunAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Query")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Region")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"));
+
+                    b.HasIndex("CandidateProfileId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("IsActive", "NextRunAt");
+
+                    b.ToTable("JobSearches");
+                });
+
+            modelBuilder.Entity("JobAssistant.Domain.ProfileImports.ProfileImport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DocumentText")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.PrimitiveCollection<string>("Warnings")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"));
+
+                    b.HasIndex("CandidateProfileId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("ProfileImports");
+                });
+
+            modelBuilder.Entity("JobAssistant.Domain.Profiles.CandidateProfile", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -129,6 +238,9 @@ namespace JobAssistant.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(50)
@@ -147,10 +259,12 @@ namespace JobAssistant.Infrastructure.Persistence.Migrations
 
                     SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"));
 
+                    b.HasIndex("OwnerId");
+
                     b.ToTable("CandidateProfiles");
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.EducationItem", b =>
+            modelBuilder.Entity("JobAssistant.Domain.Profiles.EducationItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -183,7 +297,7 @@ namespace JobAssistant.Infrastructure.Persistence.Migrations
                     b.ToTable("EducationItems", (string)null);
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.ExperienceItem", b =>
+            modelBuilder.Entity("JobAssistant.Domain.Profiles.ExperienceItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -225,56 +339,7 @@ namespace JobAssistant.Infrastructure.Persistence.Migrations
                     b.ToTable("ExperienceItems", (string)null);
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.JobSearch", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("CandidateProfileId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<int>("IntervalHours")
-                        .HasColumnType("int");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("LastError")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTimeOffset?>("LastRunAt")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<int>("MaxResults")
-                        .HasColumnType("int");
-
-                    b.Property<DateTimeOffset>("NextRunAt")
-                        .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("Query")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Region")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("Id");
-
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"));
-
-                    b.HasIndex("CandidateProfileId");
-
-                    b.HasIndex("IsActive", "NextRunAt");
-
-                    b.ToTable("JobSearches");
-                });
-
-            modelBuilder.Entity("JobAssistant.Domain.Models.LanguageItem", b =>
+            modelBuilder.Entity("JobAssistant.Domain.Profiles.LanguageItem", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -301,77 +366,183 @@ namespace JobAssistant.Infrastructure.Persistence.Migrations
                     b.ToTable("Languages", (string)null);
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.ProfileImport", b =>
+            modelBuilder.Entity("JobAssistant.Infrastructure.Features.Accounts.User", b =>
                 {
                     b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("CandidateProfileId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<int>("AccessFailedCount")
+                        .HasColumnType("int");
 
-                    b.Property<DateTimeOffset?>("CompletedAt")
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("LockoutEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("datetimeoffset");
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
-                    b.Property<string>("DocumentText")
+                    b.Property<string>("NormalizedUserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("PasswordHash")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Error")
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("PhoneNumberConfirmed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("FileName")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
+                    b.Property<bool>("TwoFactorEnabled")
+                        .HasColumnType("bit");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.PrimitiveCollection<string>("Warnings")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<string>("UserName")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
 
-                    SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"));
+                    b.HasIndex("NormalizedEmail");
 
-                    b.HasIndex("CandidateProfileId");
+                    b.HasIndex("NormalizedUserName")
+                        .IsUnique()
+                        .HasFilter("[NormalizedUserName] IS NOT NULL");
 
-                    b.HasIndex("Status");
-
-                    b.ToTable("ProfileImports");
+                    b.ToTable("Users", (string)null);
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.ApplicationDraft", b =>
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
-                    b.HasOne("JobAssistant.Domain.Models.ApplicationSubmission", null)
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaimType")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ClaimValue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserClaims", (string)null);
+                });
+
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LoginProvider")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Value")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("UserId", "LoginProvider", "Name");
+
+                    b.ToTable("UserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("JobAssistant.Domain.JobApplications.ApplicationDraft", b =>
+                {
+                    b.HasOne("JobAssistant.Domain.JobApplications.ApplicationSubmission", null)
                         .WithMany("Drafts")
                         .HasForeignKey("ApplicationSubmissionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.ApplicationSubmission", b =>
+            modelBuilder.Entity("JobAssistant.Domain.JobApplications.ApplicationSubmission", b =>
                 {
-                    b.HasOne("JobAssistant.Domain.Models.CandidateProfile", null)
+                    b.HasOne("JobAssistant.Domain.Profiles.CandidateProfile", null)
                         .WithMany()
                         .HasForeignKey("CandidateProfileId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("JobAssistant.Domain.Models.JobSearch", null)
+                    b.HasOne("JobAssistant.Domain.JobSearches.JobSearch", null)
                         .WithMany()
                         .HasForeignKey("JobSearchId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("JobAssistant.Infrastructure.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.CandidateProfile", b =>
+            modelBuilder.Entity("JobAssistant.Domain.JobSearches.JobSearch", b =>
                 {
-                    b.OwnsMany("JobAssistant.Domain.Models.SkillItem", "Skills", b1 =>
+                    b.HasOne("JobAssistant.Domain.Profiles.CandidateProfile", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("JobAssistant.Infrastructure.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("JobAssistant.Domain.ProfileImports.ProfileImport", b =>
+                {
+                    b.HasOne("JobAssistant.Domain.Profiles.CandidateProfile", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("JobAssistant.Infrastructure.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("JobAssistant.Domain.Profiles.CandidateProfile", b =>
+                {
+                    b.HasOne("JobAssistant.Infrastructure.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsMany("JobAssistant.Domain.Profiles.SkillItem", "Skills", b1 =>
                         {
                             b1.Property<Guid>("CandidateProfileId");
 
@@ -399,56 +570,57 @@ namespace JobAssistant.Infrastructure.Persistence.Migrations
                     b.Navigation("Skills");
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.EducationItem", b =>
+            modelBuilder.Entity("JobAssistant.Domain.Profiles.EducationItem", b =>
                 {
-                    b.HasOne("JobAssistant.Domain.Models.CandidateProfile", null)
+                    b.HasOne("JobAssistant.Domain.Profiles.CandidateProfile", null)
                         .WithMany("EducationItems")
                         .HasForeignKey("CandidateProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.ExperienceItem", b =>
+            modelBuilder.Entity("JobAssistant.Domain.Profiles.ExperienceItem", b =>
                 {
-                    b.HasOne("JobAssistant.Domain.Models.CandidateProfile", null)
+                    b.HasOne("JobAssistant.Domain.Profiles.CandidateProfile", null)
                         .WithMany("ExperienceItems")
                         .HasForeignKey("CandidateProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.JobSearch", b =>
+            modelBuilder.Entity("JobAssistant.Domain.Profiles.LanguageItem", b =>
                 {
-                    b.HasOne("JobAssistant.Domain.Models.CandidateProfile", null)
-                        .WithMany()
-                        .HasForeignKey("CandidateProfileId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("JobAssistant.Domain.Models.LanguageItem", b =>
-                {
-                    b.HasOne("JobAssistant.Domain.Models.CandidateProfile", null)
+                    b.HasOne("JobAssistant.Domain.Profiles.CandidateProfile", null)
                         .WithMany("Languages")
                         .HasForeignKey("CandidateProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.ProfileImport", b =>
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
-                    b.HasOne("JobAssistant.Domain.Models.CandidateProfile", null)
+                    b.HasOne("JobAssistant.Infrastructure.Features.Accounts.User", null)
                         .WithMany()
-                        .HasForeignKey("CandidateProfileId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.ApplicationSubmission", b =>
+            modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
+                {
+                    b.HasOne("JobAssistant.Infrastructure.Features.Accounts.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("JobAssistant.Domain.JobApplications.ApplicationSubmission", b =>
                 {
                     b.Navigation("Drafts");
                 });
 
-            modelBuilder.Entity("JobAssistant.Domain.Models.CandidateProfile", b =>
+            modelBuilder.Entity("JobAssistant.Domain.Profiles.CandidateProfile", b =>
                 {
                     b.Navigation("EducationItems");
 

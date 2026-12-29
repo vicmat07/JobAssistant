@@ -1,6 +1,9 @@
-using JobAssistant.Application.Abstractions;
-using JobAssistant.Application.Services;
-using JobAssistant.Domain.Models;
+using JobAssistant.Application.Common.Persistence;
+using JobAssistant.Application.Common.Users;
+using JobAssistant.Application.Features.JobApplications.Queries.GetApplication;
+using JobAssistant.Application.Features.Profiles.Queries.GetProfile;
+using JobAssistant.Domain.JobApplications;
+using JobAssistant.Domain.Profiles;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -47,7 +50,12 @@ public class MigrationTests(JobAssistantFactory factory)
              """);
         await migrator.MigrateAsync();
 
-        var result = await scope.ServiceProvider.GetRequiredService<ICandidateProfileService>().GetByIdAsync(id);
+        // It has no real owner yet, so nobody sees it.
+        var getProfile = scope.ServiceProvider.GetRequiredService<GetProfileHandler>();
+        Assert.False((await getProfile.HandleAsync(id, default)).IsSuccess);
+
+        scope.ServiceProvider.GetRequiredService<CurrentUser>().ActAs(Guid.Empty);
+        var result = await getProfile.HandleAsync(id, default);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(ProfileStatus.Approved, result.Value.Status);
@@ -58,7 +66,7 @@ public class MigrationTests(JobAssistantFactory factory)
         Assert.Equal(LanguageProficiency.Advanced, Assert.Single(result.Value.Languages).Fluency);
         Assert.Equal(["C#", "SQL"], result.Value.Skills.Select(x => x.Name));
 
-        var application = await scope.ServiceProvider.GetRequiredService<IApplicationJobService>().GetJobAsync(submissionId, default);
+        var application = await scope.ServiceProvider.GetRequiredService<GetApplicationHandler>().HandleAsync(submissionId, default);
 
         Assert.True(application.IsSuccess);
         Assert.Equal(80, application.Value.FitReport?.FitScore);

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using DocumentFormat.OpenXml.Packaging;
@@ -10,9 +11,27 @@ namespace JobAssistant.API.IntegrationTests;
 public class ApiCollection : ICollectionFixture<JobAssistantFactory>;
 
 [Collection(nameof(ApiCollection))]
-public abstract class ApiTests(JobAssistantFactory factory)
+public abstract class ApiTests(JobAssistantFactory factory) : IAsyncLifetime
 {
-    protected HttpClient Client { get; } = factory.CreateClient();
+    protected const string Password = "Correct-horse-1";
+
+    /// <summary>Sends requests as a user that is new for every test.</summary>
+    protected HttpClient Client { get; private set; } = null!;
+
+    public async Task InitializeAsync() => Client = await CreateUserClientAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    protected async Task<HttpClient> CreateUserClientAsync()
+    {
+        var client = factory.CreateClient();
+        var account = new { email = $"{Guid.NewGuid():N}@example.com", password = Password };
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/account/register", account)).StatusCode);
+        var login = await client.PostAsJsonAsync("/api/account/login", account);
+        var token = (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
 
     protected async Task<Guid> CreateProfileAsync()
     {

@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
-using JobAssistant.API;
+using JobAssistant.API.Common;
+using JobAssistant.API.Features.Accounts;
+using JobAssistant.API.Features.JobSearches;
 using JobAssistant.Application;
 using JobAssistant.Infrastructure;
 
@@ -11,10 +13,11 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 });
 
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddBearerToken());
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddAccounts();
 builder.Services.Configure<ProcessingOptions>(builder.Configuration.GetSection(ProcessingOptions.Name));
 builder.Services.AddHostedService<WorkConsumer>();
 builder.Services.AddHostedService<JobSearchScheduler>();
@@ -22,6 +25,8 @@ builder.Services.AddHostedService<JobSearchScheduler>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseHttpsRedirection();
+app.UseAccounts();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -30,8 +35,8 @@ if (app.Environment.IsDevelopment())
     await app.Services.MigrateDatabaseAsync();
 }
 
-app.MapControllers();
-app.UseHttpsRedirection();
+app.MapAccounts();
+app.MapControllers().RequireAuthorization();
 
 await app.RunAsync();
 

@@ -1,8 +1,12 @@
 using System.Collections.Concurrent;
-using JobAssistant.Application.Abstractions;
-using JobAssistant.Application.Agents;
-using JobAssistant.Application.Common;
-using JobAssistant.Domain.Models;
+using JobAssistant.Application.Common.Llm;
+using JobAssistant.Application.Features.JobApplications.Matching;
+using JobAssistant.Application.Features.JobApplications.Writing;
+using JobAssistant.Application.Features.JobSearches.Running;
+using JobAssistant.Application.Features.ProfileImports.Extraction;
+using JobAssistant.Domain.JobApplications;
+using JobAssistant.Domain.JobSearches;
+using JobAssistant.Domain.Profiles;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;

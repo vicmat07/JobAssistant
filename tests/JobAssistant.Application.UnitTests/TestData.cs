@@ -1,5 +1,5 @@
-using JobAssistant.Application.Models;
-using JobAssistant.Domain.Models;
+using JobAssistant.Application.Features.Profiles;
+using JobAssistant.Domain.Profiles;
 
 namespace JobAssistant.Application.UnitTests;
 

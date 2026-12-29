@@ -6,7 +6,7 @@ JobAssistant is an API that matches a candidate's profile against job descriptio
 - a **structured resume**, tailored to the job
 - a **structured cover letter**
 
-It can also import a profile from a PDF resume and search for matching jobs on a schedule. A person approves imported profiles, jobs found by a search and applications with a poor fit before they go any further. The language model runs locally through [Ollama](https://ollama.com), so profiles are not sent to a cloud AI service.
+It can also import a profile from a PDF resume and search for matching jobs on a schedule. A person approves imported profiles, jobs found by a search and applications with a poor fit before they go any further. Every user has an account and only sees their own data. The language model runs locally through [Ollama](https://ollama.com), so profiles are not sent to a cloud AI service.
 
 ## Contents
 
@@ -42,10 +42,29 @@ You need [Docker](https://www.docker.com) and [Ollama](https://ollama.com). The 
    docker compose up --build
    ```
 
-4. **Create a profile.** The response is its id.
+4. **Create an account and log in.** The password needs at least 8 characters, with an uppercase letter, a lowercase letter, a digit and a symbol.
+
+   ```bash
+   curl -X POST http://localhost:8080/api/account/register \
+     -H "Content-Type: application/json" \
+     -d '{ "email": "jane.doe@example.com", "password": "<your password>" }'
+
+   curl -X POST http://localhost:8080/api/account/login \
+     -H "Content-Type: application/json" \
+     -d '{ "email": "jane.doe@example.com", "password": "<your password>" }'
+   ```
+
+   Copy the `accessToken` from the response. It is valid for an hour.
+
+   ```bash
+   export TOKEN=<accessToken>
+   ```
+
+5. **Create a profile.** The response is its id.
 
    ```bash
    curl -X POST http://localhost:8080/api/profiles \
+     -H "Authorization: Bearer $TOKEN" \
      -H "Content-Type: application/json" \
      -d '{
        "name": "Jane Doe",
@@ -63,10 +82,11 @@ You need [Docker](https://www.docker.com) and [Ollama](https://ollama.com). The 
      }'
    ```
 
-5. **Submit a job.** The API answers right away with a `referenceId` and does the work in the background.
+6. **Submit a job.** The API answers right away with a `referenceId` and does the work in the background.
 
    ```bash
    curl -X POST http://localhost:8080/api/job-applications \
+     -H "Authorization: Bearer $TOKEN" \
      -H "Content-Type: application/json" \
      -d '{
        "candidateProfileId": "<profile id>",
@@ -74,11 +94,11 @@ You need [Docker](https://www.docker.com) and [Ollama](https://ollama.com). The 
      }'
    ```
 
-6. **Follow the progress and download the documents.**
+7. **Follow the progress and download the documents.**
 
    ```bash
-   curl http://localhost:8080/api/job-applications/<referenceId>
-   curl -OJ http://localhost:8080/api/job-applications/<referenceId>/documents/Resume
+   curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/job-applications/<referenceId>
+   curl -OJ -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/job-applications/<referenceId>/documents/Resume
    ```
 
 [`JobAssistant.API.http`](src/JobAssistant.API/JobAssistant.API.http) has a ready-made request for the whole walkthrough, including searches and PDF import. It points at port 5227, which is used when the API runs outside Docker; change `@HostAddress` to `http://localhost:8080` for Docker.
@@ -199,7 +219,7 @@ flowchart TB
 
     subgraph boundary["JobAssistant"]
         api["<b>API</b><br/>[Container: ASP.NET Core, .NET 10]<br/>REST endpoints and background workers<br/>in one process"]
-        db[("<b>Database</b><br/>[Container: SQL Server 2022]<br/>Profiles, imports, applications,<br/>reports, drafts and searches")]
+        db[("<b>Database</b><br/>[Container: SQL Server 2022]<br/>Users, profiles, imports, applications,<br/>reports, drafts and searches")]
     end
 
     ollama["<b>Ollama</b><br/>[External system]<br/>qwen2.5:14b by default"]
@@ -229,8 +249,9 @@ flowchart TB
     user(["<b>Job seeker</b><br/>[Person]"])
 
     subgraph boundary["API"]
+        accounts["<b>Accounts</b><br/>ASP.NET Core Identity: registers<br/>users, issues and checks tokens"]
         controllers["<b>Controllers</b><br/>REST endpoints"]
-        services["<b>Application services</b><br/>Validate and save requests,<br/>record decisions"]
+        handlers["<b>Handlers</b><br/>One per use case: validate and<br/>save requests, record decisions"]
         queue["<b>WorkQueue</b><br/>In-memory queue"]
         consumer["<b>WorkConsumer</b><br/>Processes several items<br/>at the same time"]
         scheduler["<b>JobSearchScheduler</b><br/>Runs the searches that are due,<br/>one at a time"]
@@ -245,8 +266,8 @@ flowchart TB
     ollama["<b>Ollama</b><br/>[External system]"]
     jobicy["<b>Jobicy</b><br/>[External system]"]
 
-    user --> controllers --> services
-    services -->|adds work| queue
+    user --> accounts -->|"who the user is"| controllers --> handlers
+    handlers -->|adds work| queue
     queue -->|hands out work| consumer
     consumer --> importer
     consumer --> processor
@@ -263,19 +284,50 @@ flowchart TB
     classDef component fill:#85bbf0,stroke:#5d82a8,color:#000
     classDef external fill:#6b6b6b,stroke:#4d4d4d,color:#fff
     class user person
-    class controllers,services,queue,consumer,scheduler,importer,processor,runner,writer,matcher,agents component
+    class accounts,controllers,handlers,queue,consumer,scheduler,importer,processor,runner,writer,matcher,agents component
     class ollama,jobicy external
     style boundary fill:none,stroke:#888,stroke-dasharray:5 5
 ```
 
-The services, the processors and `JobSearchRunner` also use the database, which is left out to keep the diagram readable.
+The handlers, the processors and `JobSearchRunner` also use the database, which is left out to keep the diagram readable.
 
 - **Requests are never blocked by the model.** They are saved, queued and answered with `202 Accepted`. `WorkConsumer` processes up to `MaxConcurrency` items at the same time.
+- **Data is separated in one place.** `ApplicationDbContext` adds the owner to everything that is saved and filters every query by the current user. Without a user it returns nothing. Background work acts as the owner of the item it processes.
 - **Restarts lose no work.** The queue is only in memory, but the status is in the database. Unfinished work is queued again at startup.
 
 ### Project structure
 
-The solution follows Clean Architecture: dependencies only point inwards, towards the domain.
+The code is organized by feature. Each feature has a folder with the same name in every project, so everything about it is easy to find:
+
+| Feature | What it does |
+|---|---|
+| `Accounts` | Register, log in and issue tokens. Only in Infrastructure and API, because ASP.NET Core Identity does the work. |
+| `Profiles` | Create, edit and approve profiles |
+| `ProfileImports` | Turn a PDF into a draft profile |
+| `JobApplications` | Match a job, write the documents, record decisions |
+| `JobSearches` | Find jobs on a schedule |
+
+Features only depend on each other in one direction: `JobSearches` uses `JobApplications` and `Profiles`; `JobApplications` and `ProfileImports` use `Profiles`.
+
+Inside a feature, every use case has its own folder with a handler and whatever only that use case needs. Background work is grouped by what it does:
+
+```text
+src/JobAssistant.Application/Features/JobApplications/
+├── Commands/                       Use cases that change something
+│   ├── SubmitApplication/          Handler and validator
+│   ├── ApproveApplication/
+│   └── RejectApplication/
+├── Queries/                        Use cases that only read
+│   ├── GetApplication/
+│   ├── GetDocument/
+│   └── ListApplications/
+├── Matching/                       Creates the fit report
+├── Writing/                        Writes and fact-checks the documents
+├── ApplicationJobProcessor.cs      Runs matching and writing in the background
+└── JobApplicationsFeature.cs       Registers the feature's services
+```
+
+The projects keep the technical boundaries of Clean Architecture: dependencies only point inwards, towards the domain.
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 420}}}%%
@@ -286,18 +338,36 @@ flowchart LR
     application --> domain["<b>Domain</b><br/>Entities, rules"]
 ```
 
-| Project | Contents |
-|---|---|
-| [`JobAssistant.Domain`](src/JobAssistant.Domain) | Entities with their rules, such as status changes and scoring. No dependencies. |
-| [`JobAssistant.Application`](src/JobAssistant.Application) | Services, agents and their prompts, validators, and interfaces for everything external. |
-| [`JobAssistant.Infrastructure`](src/JobAssistant.Infrastructure) | Implementations of those interfaces, database configuration and migrations. |
-| [`JobAssistant.API`](src/JobAssistant.API) | Controllers, background workers and startup. |
+| Project | Per feature | Shared |
+|---|---|---|
+| [`JobAssistant.Domain`](src/JobAssistant.Domain) | Entities with their rules, such as status changes and scoring | `Common`: the base class for everything that belongs to a user |
+| [`JobAssistant.Application`](src/JobAssistant.Application) | Handlers, agents with their prompts, validators, and interfaces for everything external | `Common`: results, current user, model access, work queue, database context |
+| [`JobAssistant.Infrastructure`](src/JobAssistant.Infrastructure) | Database configuration, PDF reader, Word documents, Jobicy | `Persistence` with the migrations, `Llm`, `Work` |
+| [`JobAssistant.API`](src/JobAssistant.API) | Controller, requests, account setup, search scheduler | `Common`: base controller, background worker |
 
-[`CLAUDE.md`](CLAUDE.md) describes the coding conventions.
+A new kind of data that belongs to a user has to inherit from `OwnedEntity`; the rest is automatic.
+
+To add a use case, create its folder with a handler, register the handler in the feature's `...Feature.cs` file and add an action to the controller. [`CLAUDE.md`](CLAUDE.md) describes the coding conventions.
 
 ## API reference
 
 In Development the OpenAPI document is at `/openapi/v1.json`. Errors use the [problem details](https://www.rfc-editor.org/rfc/rfc7807) format. Enum values are sent as text, for example `"Advanced"`.
+
+Every request except those to create an account and log in needs the header `Authorization: Bearer <accessToken>`. Without a valid token the response is 401. Something that belongs to another user gives the same 404 as something that does not exist.
+
+### Accounts: `/api/account`
+
+These endpoints are the standard ones of [ASP.NET Core Identity](https://learn.microsoft.com/aspnet/core/security/authentication/identity-api-authorization).
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/register` | Create an account with an `email` and `password`. |
+| `POST` | `/login` | Get an `accessToken`, valid for an hour, and a `refreshToken`, valid for 14 days. Five wrong passwords lock the account for five minutes. |
+| `POST` | `/refresh` | Exchange a `refreshToken` for new tokens. |
+| `POST` | `/manage/info` | Change the password with `oldPassword` and `newPassword`. |
+| `POST` | `/manage/2fa` | Turn two-factor authentication on or off. |
+
+The endpoints that send email (`/forgotPassword`, `/resendConfirmationEmail` and changing the email address) have no effect, because no email service is set up.
 
 ### Profiles: `/api/profiles`
 
@@ -320,7 +390,9 @@ A profile needs a name, at least one experience item and at least one skill.
 | `GET` | `/{id}` | Get the status (`Pending`, `Completed` or `Failed`), the warnings and the id of the draft. |
 
 ```bash
-curl -X POST http://localhost:8080/api/profile-imports -F "file=@resume.pdf;type=application/pdf"
+curl -X POST http://localhost:8080/api/profile-imports \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@resume.pdf;type=application/pdf"
 ```
 
 ### Job applications: `/api/job-applications`
@@ -397,7 +469,7 @@ dotnet test
 |---|---|
 | `JobAssistant.Domain.UnitTests` | Status changes, scoring and editing of profiles |
 | `JobAssistant.Application.UnitTests` | Matching, writing, fact checks, imports and validation, with a fake model |
-| `JobAssistant.API.IntegrationTests` | The whole API against a real SQL Server, with a scripted model and job source |
+| `JobAssistant.API.IntegrationTests` | The whole API, including that users cannot reach each other's data, against a real SQL Server, with a scripted model and job source |
 
 The integration tests need Docker, but not Ollama.
 
@@ -410,13 +482,30 @@ dotnet ef database update --project src/JobAssistant.Infrastructure --startup-pr
 
 This needs the EF Core tools: `dotnet tool install --global dotnet-ef`. In Development, migrations are applied when the API starts. In other environments you have to apply them yourself.
 
+#### Data from before there were accounts
+
+The `Accounts` migration assigns existing data to a user named `unassigned`. Nobody can log in as that user, so the data is not visible. To hand it over, register an account and run this in the database, with the email of that account:
+
+```sql
+DECLARE @owner uniqueidentifier = (SELECT Id FROM Users WHERE Email = '<email>');
+DECLARE @unassigned uniqueidentifier = '00000000-0000-0000-0000-000000000000';
+UPDATE CandidateProfiles SET OwnerId = @owner WHERE OwnerId = @unassigned;
+UPDATE ProfileImports SET OwnerId = @owner WHERE OwnerId = @unassigned;
+UPDATE ApplicationSubmissions SET OwnerId = @owner WHERE OwnerId = @unassigned;
+UPDATE JobSearches SET OwnerId = @owner WHERE OwnerId = @unassigned;
+```
+
+Searches that were active before the migration keep running until they are handed over and deactivated.
+
 ### NuGet packages
 
 Versions are managed centrally in [`Directory.Packages.props`](Directory.Packages.props). Project files reference packages without a version.
 
 ## Privacy and security
 
-- **There is no authentication.** Anyone who can reach the API can read every profile. Do not expose it to a network you do not trust.
+- **Users only see their own data.** This includes profiles, imports, applications, documents and searches. Whoever has access to the database can read everything.
+- **Anyone who can reach the API can create an account.** Email addresses are not verified.
+- **Use HTTPS outside your own computer.** The Docker setup serves plain HTTP, which exposes passwords and tokens to the network. Put a reverse proxy with a certificate in front of it.
 - **The email and phone fields of a profile are never sent to the model.** In a PDF they are recognized by their format, so an unusual one can be missed.
 - **Uploaded PDFs are not stored.** Their text is kept until the import has finished and is then deleted.
 - **Jobicy only receives the query and region** of a search, no profile data.
@@ -428,6 +517,8 @@ Versions are managed centrally in [`Directory.Packages.props`](Directory.Package
 - Drafts cannot be edited or approved in the API. Edit the Word document instead.
 - An application cannot be repeated. Submit the job again, for example after changing the profile.
 - Jobicy is the only job source and only lists remote jobs.
+- A forgotten password cannot be reset, because the API sends no email.
+- All users share the model. Many jobs of one user make the others wait.
 - Run a single instance of the API. Several would process the same work twice.
 
 ## Troubleshooting
@@ -439,5 +530,6 @@ Versions are managed centrally in [`Directory.Packages.props`](Directory.Package
 | Ollama cannot be reached from Docker on Linux | Add `extra_hosts: ["host.docker.internal:host-gateway"]` to `jobassistant.api` in `compose.yaml`, and start Ollama with `OLLAMA_HOST=0.0.0.0`. This makes Ollama reachable from your network, so use a firewall. |
 | The `sqlserver` container stops right after starting | The password in `.env` is probably too weak. See `docker compose logs sqlserver`. |
 | Login failed for user 'sa' | The password is set when the database volume is first created. Changing `.env` later has no effect on it. |
+| 401 on every request | The token is missing or expired. Log in again. This is also needed after the API container is recreated, because the keys that protect the tokens are not kept. |
 | 409 when submitting a job or creating a search | The profile is still a draft. Approve it first. |
 | An application stays `AwaitingApproval` | It needs your decision: approve or reject it. |

@@ -1,10 +1,18 @@
 using AgentGuard.Core.ChatClient;
-using JobAssistant.Application.Abstractions;
-using JobAssistant.Application.Models;
-using JobAssistant.Application.Services;
-using JobAssistant.Infrastructure.Configurations;
+using JobAssistant.Application;
+using JobAssistant.Application.Common.Llm;
+using JobAssistant.Application.Common.Persistence;
+using JobAssistant.Application.Common.Work;
+using JobAssistant.Application.Features.JobApplications.Queries.GetDocument;
+using JobAssistant.Application.Features.JobSearches.Running;
+using JobAssistant.Application.Features.ProfileImports.Commands.ImportProfile;
+using JobAssistant.Infrastructure.Features.JobApplications;
+using JobAssistant.Infrastructure.Features.JobSearches;
+using JobAssistant.Infrastructure.Features.ProfileImports;
+using JobAssistant.Infrastructure.Llm;
 using JobAssistant.Infrastructure.Persistence;
-using JobAssistant.Infrastructure.Services;
+using JobAssistant.Infrastructure.Work;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -70,6 +78,9 @@ public static class DependencyInjection
         
         return services;
     }
+
+    public static IdentityBuilder AddUserStore(this IdentityBuilder identity) =>
+        identity.AddEntityFrameworkStores<InfrastructureDbContext>();
 
     public static async Task MigrateDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {

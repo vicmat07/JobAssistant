@@ -1,8 +1,26 @@
 @HostAddress = http://localhost:5227
 
+# 0. Create an account, log in and copy the accessToken from the response. It is valid for an hour.
+@token = paste-the-access-token-here
+
+POST {{HostAddress}}/api/account/register
+Content-Type: application/json
+
+{ "email": "john.doe@example.com", "password": "<your password>" }
+
+###
+
+POST {{HostAddress}}/api/account/login
+Content-Type: application/json
+
+{ "email": "john.doe@example.com", "password": "<your password>" }
+
+###
+
 # 1. Create a candidate profile
 # @name createProfile
 POST {{HostAddress}}/api/profiles
+Authorization: Bearer {{token}}
 Accept: application/json
 Content-Type: application/json
 
@@ -52,6 +70,7 @@ Content-Type: application/json
 @profileId = 00000000-0000-0000-0000-000000000000
 
 POST {{HostAddress}}/api/job-applications
+Authorization: Bearer {{token}}
 Accept: application/json
 Content-Type: application/json
 
@@ -68,25 +87,30 @@ Content-Type: application/json
 @referenceId = 00000000-0000-0000-0000-000000000000
 
 GET {{HostAddress}}/api/job-applications/{{referenceId}}
+Authorization: Bearer {{token}}
 
 ###
 
 # 4. Download the documents
 GET {{HostAddress}}/api/job-applications/{{referenceId}}/documents/Resume
+Authorization: Bearer {{token}}
 
 ###
 
 GET {{HostAddress}}/api/job-applications/{{referenceId}}/documents/CoverLetter
+Authorization: Bearer {{token}}
 
 
 ###
 
 GET {{HostAddress}}/api/job-applications/{{referenceId}}/documents/FitReport
+Authorization: Bearer {{token}}
 
 ###
 
 # 5. Search for jobs automatically (now and then every intervalHours, until deactivated)
 POST {{HostAddress}}/api/job-searches
+Authorization: Bearer {{token}}
 Accept: application/json
 Content-Type: application/json
 
@@ -101,19 +125,23 @@ Content-Type: application/json
 ###
 
 GET {{HostAddress}}/api/job-searches?candidateProfileId={{profileId}}
+Authorization: Bearer {{token}}
 
 ###
 
 # 6. Decide on the jobs that need approval; approving one writes its documents
 GET {{HostAddress}}/api/job-applications?candidateProfileId={{profileId}}&status=AwaitingApproval
+Authorization: Bearer {{token}}
 
 ###
 
 POST {{HostAddress}}/api/job-applications/{{referenceId}}/approve
+Authorization: Bearer {{token}}
 
 ###
 
 POST {{HostAddress}}/api/job-applications/{{referenceId}}/reject
+Authorization: Bearer {{token}}
 
 ###
 
@@ -121,12 +149,14 @@ POST {{HostAddress}}/api/job-applications/{{referenceId}}/reject
 @jobSearchId = 00000000-0000-0000-0000-000000000000
 
 POST {{HostAddress}}/api/job-searches/{{jobSearchId}}/deactivate
+Authorization: Bearer {{token}}
 
 
 ###
 
 # 8. Or import a profile from a PDF resume (put resume.pdf next to this file)
 POST {{HostAddress}}/api/profile-imports
+Authorization: Bearer {{token}}
 Content-Type: multipart/form-data; boundary=boundary
 
 --boundary
@@ -142,15 +172,18 @@ Content-Type: application/pdf
 @importId = 00000000-0000-0000-0000-000000000000
 
 GET {{HostAddress}}/api/profile-imports/{{importId}}
+Authorization: Bearer {{token}}
 
 ###
 
 GET {{HostAddress}}/api/profiles/{{profileId}}
+Authorization: Bearer {{token}}
 
 ###
 
 # 10. Correct the draft: send the edited response of the request above
 PUT {{HostAddress}}/api/profiles/{{profileId}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -174,7 +207,9 @@ Content-Type: application/json
 
 # 11. Approve the draft, or throw it away
 POST {{HostAddress}}/api/profiles/{{profileId}}/approve
+Authorization: Bearer {{token}}
 
 ###
 
 DELETE {{HostAddress}}/api/profiles/{{profileId}}
+Authorization: Bearer {{token}}
