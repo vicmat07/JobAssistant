@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run of the previous one. Runs on master always finish.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  dotnet:
+    name: .NET build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build --configuration Release
+
+      # The integration tests start SQL Server in Docker, which the runner provides.
+      - name: Test
+        run: >-
+          dotnet test --configuration Release --no-build
+          --settings coverage.runsettings --collect "XPlat Code Coverage"
+          --results-directory TestResults
+
+      - name: Keep coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: dotnet-coverage
+          path: TestResults
+
+  web:
+    name: Web app build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/JobAssistant.Web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: src/JobAssistant.Web/package-lock.json
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test -- --watch=false --coverage
+
+      - name: Keep coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-coverage
+          path: src/JobAssistant.Web/coverage
+
+  images:
+    name: Docker image (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: jobassistant.api
+            context: .
+            file: src/JobAssistant.API/Dockerfile
+          - image: jobassistant.web
+            context: src/JobAssistant.Web
+            file: src/JobAssistant.Web/Dockerfile
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      # Only checks that the image can be built. It is not published anywhere.
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          tags: ${{ matrix.image }}:ci
+          push: false
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,scope=${{ matrix.image }},mode=max
+
+  # Informs only: there is no minimum, and a failure here does not fail the run.
+  coverage:
+    name: Code coverage
+    needs: [dotnet, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: TestResults
+
+      - name: Create report
+        run: |
+          dotnet tool restore
+          dotnet reportgenerator \
+            "-reports:TestResults/**/*cobertura*.xml" \
+            "-targetdir:CoverageReport" \
+            "-reporttypes:Html;MarkdownSummaryGithub" \
+            "-title:JobAssistant"
+          cat CoverageReport/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: CoverageReport

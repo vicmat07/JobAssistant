@@ -506,6 +506,22 @@ npm run lint
 
 The integration tests need Docker, but not Ollama.
 
+### Continuous integration
+
+[`ci.yml`](.github/workflows/ci.yml) runs on GitHub for every pull request and every push to `master`. It builds the solution and the web app, runs all tests and the linter, and builds both Docker images without publishing them.
+
+It also measures code coverage. The summary is on the page of the run, and the full report is there to download as `coverage-report`. Coverage is only for information: there is no minimum, and it never fails the run.
+
+To create the report yourself:
+
+```bash
+dotnet test --settings coverage.runsettings --collect "XPlat Code Coverage" --results-directory TestResults
+dotnet tool restore
+dotnet reportgenerator "-reports:TestResults/**/*cobertura*.xml" -targetdir:TestResults/report
+```
+
+For the web app, use `npm test -- --watch=false --coverage` in `src/JobAssistant.Web`.
+
 ### Database migrations
 
 ```bash
