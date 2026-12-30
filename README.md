@@ -300,7 +300,7 @@ flowchart TB
 The handlers, the processors and `JobSearchRunner` also use the database, which is left out to keep the diagram readable.
 
 - **Requests are never blocked by the model.** They are saved, queued and answered with `202 Accepted`. `WorkConsumer` processes up to `MaxConcurrency` items at the same time.
-- **Data is separated in one place.** `ApplicationDbContext` adds the owner to everything that is saved and filters every query by the current user. Without a user it returns nothing. Background work acts as the owner of the item it processes.
+- **Data is separated in one place.** `InfrastructureDbContext` adds the owner to everything that is saved and filters every query by the current user. Without a user it returns nothing. Background work acts as the owner of the item it processes.
 - **Restarts lose no work.** The queue is only in memory, but the status is in the database. Unfinished work is queued again at startup.
 
 ### Project structure

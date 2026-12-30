@@ -43,13 +43,15 @@ This solution follows strict **Clean Architecture** principles. Dependencies poi
   * Register handlers and other services in the feature's `<Feature>Feature.cs`.
   * Every Command/Query must have a corresponding FluentValidation validator.
   * Do not return Domain Entities directly from handlers; always map to DTOs or Result objects.
-  * `ApplicationDbContext` limits every query to the `CurrentUser` and assigns new entities to that user. Only background work may use `.IgnoreQueryFilters()`, to find its item; it must then call `currentUser.ActAs(item.OwnerId)`.
+  * Keep `ApplicationDbContext` thin: only the `DbSet`s that use cases need as an abstraction over the database. Persistence configuration and behaviour belong in `InfrastructureDbContext`.
+  * Queries only return what belongs to the `CurrentUser`, and new entities are assigned to that user. Only background work may use `.IgnoreQueryFilters()`, to find its item; it must then call `currentUser.ActAs(item.OwnerId)`.
   * Never reference `{ProjectName}.Infrastructure` or `{ProjectName}.API`.
 
 ### 3. `src/{ProjectName}.Infrastructure` (External Concerns)
 * **Dependencies:** `{ProjectName}.Application`, `{ProjectName}.Domain`.
 * **Contains:** EF Core `DbContext`, Entity Type Configurations, Migrations, Repository implementations, External API clients, Identity/Auth services.
 * **Rules:**
+  * Put persistence configuration here whenever possible, not in `ApplicationDbContext`. `InfrastructureDbContext` applies it, including the filter by owner and the assignment of owners.
   * Keep `DbContext` configuration clean by using `IEntityTypeConfiguration<T>` classes in the folder of the feature they belong to (`Features/<Feature>/`).
   * Implement interfaces defined in `Application` and `Domain`.
 
