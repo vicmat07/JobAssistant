@@ -1,5 +1,6 @@
 using AgentGuard.Core.ChatClient;
 using JobAssistant.Application;
+using JobAssistant.Application.Common;
 using JobAssistant.Application.Common.Llm;
 using JobAssistant.Application.Common.Persistence;
 using JobAssistant.Application.Common.Work;
@@ -52,6 +53,7 @@ public static class DependencyInjection
                     o.AddOllamaOption(OllamaOption.NumCtx, options.ContextLength);
                     o.Temperature ??= 0.2f; // Facts matter more than variety here.
                 })
+                .UseOpenTelemetry(sourceName: Telemetry.Name) // Without the prompts and answers.
                 .Build();
             
             // No topic check: users cannot chat with the model, and it rejected job descriptions from other fields.

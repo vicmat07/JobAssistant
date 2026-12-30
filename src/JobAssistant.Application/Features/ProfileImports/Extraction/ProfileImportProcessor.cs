@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using JobAssistant.Application.Common.Llm;
 using JobAssistant.Application.Common.Persistence;
 using JobAssistant.Application.Common.Users;
@@ -37,6 +38,7 @@ internal class ProfileImportProcessor(
         }
 
         currentUser.ActAs(import.OwnerId);
+        var started = Stopwatch.GetTimestamp();
         try
         {
             var contact = ContactDetails.Extract(text);
@@ -56,5 +58,7 @@ internal class ProfileImportProcessor(
         }
 
         await context.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("{WorkType} {WorkId} is now {Status} after {Seconds:0.0} s",
+            Type, id, import.Status, Stopwatch.GetElapsedTime(started).TotalSeconds);
     }
 }

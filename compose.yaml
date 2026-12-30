@@ -17,6 +17,9 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=JobAssistantDb;User Id=sa;Password=${SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
       Ollama__BaseUrl: "http://host.docker.internal:11434"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://grafana:4317"
+      OTEL_SERVICE_NAME: jobassistant-api
+      OTEL_METRIC_EXPORT_INTERVAL: "15000"
     ports:
       - "8080:8080"
     depends_on:
@@ -41,5 +44,22 @@ services:
       retries: 10
       start_period: 30s
       
+  # Dashboard, logs, metrics and traces. Anyone who can open it is an administrator, so it only listens on this computer.
+  grafana:
+    image: grafana/otel-lgtm:0.44.0
+    environment:
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /otel-lgtm/jobassistant/dashboard.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      PROMETHEUS_EXTRA_ARGS: "--storage.tsdb.retention.time=30d"
+      LOKI_EXTRA_ARGS: "-store.retention=30d -compactor.retention-enabled=true -compactor.delete-request-store=filesystem"
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:4317:4317"
+    volumes:
+      - ./observability/dashboard.json:/otel-lgtm/jobassistant/dashboard.json:ro
+      - ./observability/provisioning.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/jobassistant.yaml:ro
+      - grafana_data:/data
+
 volumes:
+  grafana_data:
   sqlserver_data:

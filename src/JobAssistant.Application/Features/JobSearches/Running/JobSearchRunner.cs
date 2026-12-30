@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using JobAssistant.Application.Common;
 using JobAssistant.Application.Common.Llm;
 using JobAssistant.Application.Common.Persistence;
@@ -45,6 +46,9 @@ internal class JobSearchRunner(
             return;
 
         currentUser.ActAs(search.OwnerId);
+        using var activity = Telemetry.Activities.StartActivity("Run JobSearch");
+        var started = Stopwatch.GetTimestamp();
+        var status = "Completed";
         try
         {
             await FindMatchesAsync(search, cancellationToken);
@@ -53,12 +57,15 @@ internal class JobSearchRunner(
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is not DbUpdateException)
         {
             logger.LogError(ex, "Job search {JobSearchId} failed", jobSearchId);
+            status = "Failed";
             search.FailRun(
                 ex is LlmException or JobSourceException ? ex.Message : "An unexpected error occurred while searching for jobs.",
                 DateTimeOffset.UtcNow);
         }
 
         await context.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("{WorkType} {WorkId} is now {Status} after {Seconds:0.0} s",
+            nameof(JobSearch), jobSearchId, status, Stopwatch.GetElapsedTime(started).TotalSeconds);
     }
 
     private async Task FindMatchesAsync(JobSearch search, CancellationToken cancellationToken)

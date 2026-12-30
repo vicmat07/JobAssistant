@@ -15,6 +15,7 @@ It can also import a profile from a PDF resume and search for matching jobs on a
 - [Architecture](#architecture)
 - [API reference](#api-reference)
 - [Configuration](#configuration)
+- [Logs and metrics](#logs-and-metrics)
 - [Development](#development)
 - [Privacy and security](#privacy-and-security)
 - [Known limits](#known-limits)
@@ -227,6 +228,7 @@ flowchart TB
         web["<b>Web app</b><br/>[Container: Angular, served by nginx]<br/>Pages in the browser; nginx passes<br/>requests for /api on to the API"]
         api["<b>API</b><br/>[Container: ASP.NET Core, .NET 10]<br/>REST endpoints and background workers<br/>in one process"]
         db[("<b>Database</b><br/>[Container: SQL Server 2022]<br/>Users, profiles, imports, applications,<br/>reports, drafts and searches")]
+        grafana["<b>Dashboard</b><br/>[Container: Grafana with Loki,<br/>Prometheus and Tempo]<br/>Logs, metrics and traces"]
     end
 
     ollama["<b>Ollama</b><br/>[External system]<br/>qwen2.5:14b by default"]
@@ -235,6 +237,7 @@ flowchart TB
     user -->|"Uses<br/>[HTTP]"| web
     web -->|"Calls<br/>[HTTP, JSON]"| api
     api -->|"Reads and writes<br/>[EF Core]"| db
+    api -->|"Reports to<br/>[OpenTelemetry]"| grafana
     api -->|"Sends prompts to<br/>[HTTP]"| ollama
     api -->|"Gets listings from<br/>[HTTPS, JSON]"| jobicy
 
@@ -242,7 +245,7 @@ flowchart TB
     classDef internal fill:#438dd5,stroke:#2e6295,color:#fff
     classDef external fill:#6b6b6b,stroke:#4d4d4d,color:#fff
     class user person
-    class web,api,db internal
+    class web,api,db,grafana internal
     class ollama,jobicy external
     style boundary fill:none,stroke:#888,stroke-dasharray:5 5
 ```
@@ -453,9 +456,31 @@ The defaults are in [`appsettings.json`](src/JobAssistant.API/appsettings.json).
 | `JobSearch:MaxEvaluationsPerRun` | `15` | How many listings one run of a search gives to the model. |
 | `JobSearch:PollIntervalSeconds` | `15` | How often the API looks for searches that are due. |
 | `Jobicy:BaseUrl` | `https://jobicy.com` | Where jobs are searched. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | none; set in `compose.yaml` | Where logs, metrics and traces are sent. Nothing is sent without it. |
 | `ConnectionStrings:DefaultConnection` | local SQL Server | The database. Its password is only a placeholder. |
 
 Ollama decides how many requests it really runs in parallel. Set `OLLAMA_NUM_PARALLEL` for the Ollama server to match `MaxConcurrency` if you have enough memory.
+
+## Logs and metrics
+
+`docker compose up` also starts [Grafana](https://grafana.com/oss/grafana/) in its own container. Open [http://localhost:3000](http://localhost:3000); there is no login. The dashboard shows:
+
+- **Applications, imports and searches:** how many finished or failed, and how long they took
+- **Language model:** time, results and tokens of the calls
+- **API:** requests, slow endpoints, memory and CPU
+- **Logs:** with a filter for the level and a text search
+
+To find out what happened with one job, search the logs for its id, open a line and follow its `trace_id`. The trace shows every model call and database query with its duration.
+
+Logs and metrics are kept for 30 days and traces for 14 days, in the volume `grafana_data`. To change the dashboard for good, edit it in Grafana, export it as JSON and replace [`observability/dashboard.json`](observability/dashboard.json).
+
+To see an API that runs outside Docker as well, set these before you start it:
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 OTEL_SERVICE_NAME=jobassistant-api
+```
+
+Only the API reports to the dashboard. For the other containers, use `docker compose logs`.
 
 ## Development
 
@@ -558,6 +583,8 @@ Versions are managed centrally in [`Directory.Packages.props`](Directory.Package
 - **The email and phone fields of a profile are never sent to the model.** In a PDF they are recognized by their format, so an unusual one can be missed.
 - **Uploaded PDFs are not stored.** Their text is kept until the import has finished and is then deleted.
 - **Jobicy only receives the query and region** of a search, no profile data.
+- **Logs and traces have no names, documents or prompts,** but they do have ids. One exception: when the model gives an unusable answer, up to 500 characters of it are logged with the error, and these can quote a resume.
+- **The dashboard has no login.** It only accepts connections from your own computer. Set a password before you change that.
 - **Job descriptions and resumes are treated as untrusted.** Prompt injection is filtered, but no filter catches everything.
 
 ## Known limits

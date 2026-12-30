@@ -1,4 +1,6 @@
 using System.Threading.Channels;
+using System.Runtime.CompilerServices;
+using JobAssistant.Application.Common;
 using JobAssistant.Application.Common.Work;
 
 namespace JobAssistant.Infrastructure.Work;
@@ -12,13 +14,18 @@ internal class WorkQueue : IWorkQueue
             SingleWriter = false
         });
     
-    public ValueTask EnqueueAsync(WorkItem item, CancellationToken cancellationToken)
+    public async ValueTask EnqueueAsync(WorkItem item, CancellationToken cancellationToken)
     {
-        return _channel.Writer.WriteAsync(item, cancellationToken);
+        Telemetry.WaitingWork.Add(1); // Before the item can be taken from the queue.
+        await _channel.Writer.WriteAsync(item, cancellationToken);
     }
     
-    public IAsyncEnumerable<WorkItem> DequeueAllAsync(CancellationToken cancellationToken)
+    public async IAsyncEnumerable<WorkItem> DequeueAllAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        return _channel.Reader.ReadAllAsync(cancellationToken);
+        await foreach (var item in _channel.Reader.ReadAllAsync(cancellationToken))
+        {
+            Telemetry.WaitingWork.Add(-1);
+            yield return item;
+        }
     }
 }

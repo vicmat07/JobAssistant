@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using JobAssistant.Application.Common;
 using JobAssistant.Application.Common.Llm;
 using JobAssistant.Application.Common.Persistence;
@@ -45,6 +46,7 @@ internal class ApplicationJobProcessor(
         }
 
         currentUser.ActAs(submission.OwnerId);
+        var started = Stopwatch.GetTimestamp();
         try
         {
             await RunAsync(submission, cancellationToken);
@@ -57,6 +59,8 @@ internal class ApplicationJobProcessor(
         }
 
         await context.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("{WorkType} {WorkId} is now {Status} after {Seconds:0.0} s",
+            Type, jobId, submission.Status, Stopwatch.GetElapsedTime(started).TotalSeconds);
     }
 
     private async Task RunAsync(ApplicationSubmission submission, CancellationToken cancellationToken)

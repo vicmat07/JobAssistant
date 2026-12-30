@@ -1,3 +1,4 @@
+using JobAssistant.Application.Common;
 using JobAssistant.Application.Common.Work;
 using Microsoft.Extensions.Options;
 
@@ -35,7 +36,16 @@ internal class WorkConsumer(
             async (item, cancellationToken) =>
             {
                 using var logScope = logger.BeginScope("Processing: {WorkItem}", item);
-                await TryAsync(item.Type, x => x.ProcessAsync(item.Id, cancellationToken), $"process {item}", cancellationToken);
+                using var activity = Telemetry.Activities.StartActivity($"Process {item.Type}");
+                Telemetry.RunningWork.Add(1);
+                try
+                {
+                    await TryAsync(item.Type, x => x.ProcessAsync(item.Id, cancellationToken), $"process {item}", cancellationToken);
+                }
+                finally
+                {
+                    Telemetry.RunningWork.Add(-1);
+                }
             });
 
     // An exception that escapes a BackgroundService stops the whole API, so one bad item must not get that far.
