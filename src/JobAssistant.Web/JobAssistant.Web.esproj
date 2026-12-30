@@ -7,11 +7,16 @@
         <!-- npm installs and builds this project, so that the .NET solution also builds without Node.js. -->
         <ShouldRunNpmInstall>false</ShouldRunNpmInstall>
         <ShouldRunBuildScript>false</ShouldRunBuildScript>
+        <!-- Rider does not expand the SDK's pattern for all files, and then shows none. The files are listed below instead. -->
+        <EnableDefaultNoneItems>false</EnableDefaultNoneItems>
         <BuildOutputFolder>$(MSBuildProjectDirectory)\dist\job-assistant-web\browser</BuildOutputFolder>
     </PropertyGroup>
 
     <ItemGroup>
-        <None Remove="node_modules\**;dist\**;.angular\**" />
+        <None Include="*" Exclude="*.esproj;*.user" />
+        <None Include="src\**\*" />
+        <None Include="public\**\*" />
+        <None Include=".vscode\**\*" />
     </ItemGroup>
 
 </Project>
