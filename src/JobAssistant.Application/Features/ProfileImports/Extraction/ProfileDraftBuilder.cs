@@ -16,6 +16,11 @@ internal sealed partial class ProfileDraftBuilder(string documentText)
 
     public IReadOnlyList<string> Warnings => _warnings;
 
+    /// <summary>How many of the extracted names, titles, skills and so on were looked up in the document.</summary>
+    public int CheckedValues { get; private set; }
+
+    public int FoundValues { get; private set; }
+
     public CandidateProfile Build(ExtractionOutput output, string? email, string? phone)
     {
         var experience = output.Experience.Select(BuildExperience).ToList();
@@ -137,7 +142,13 @@ internal sealed partial class ProfileDraftBuilder(string documentText)
             _warnings.Add($"This {kind} is not in the document exactly as written: {value.Trim()}.");
     }
 
-    private bool IsInDocument(string value) => _document.Contains(Normalize(value), StringComparison.OrdinalIgnoreCase);
+    private bool IsInDocument(string value)
+    {
+        var found = _document.Contains(Normalize(value), StringComparison.OrdinalIgnoreCase);
+        CheckedValues++;
+        if (found) FoundValues++;
+        return found;
+    }
 
     private static bool Matches(string left, string right) =>
         left.Trim().Equals(right, StringComparison.OrdinalIgnoreCase);

@@ -46,7 +46,8 @@ internal class JobSearchRunner(
             return;
 
         currentUser.ActAs(search.OwnerId);
-        using var activity = Telemetry.Activities.StartActivity("Run JobSearch");
+        using var activity = Telemetry.Activities.StartActivity("Run JobSearch")
+            ?.SetTag("jobassistant.work.id", jobSearchId);
         var started = Stopwatch.GetTimestamp();
         var status = "Completed";
         try
@@ -57,6 +58,7 @@ internal class JobSearchRunner(
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is not DbUpdateException)
         {
             logger.LogError(ex, "Job search {JobSearchId} failed", jobSearchId);
+            activity?.SetStatus(ActivityStatusCode.Error);
             status = "Failed";
             search.FailRun(
                 ex is LlmException or JobSourceException ? ex.Message : "An unexpected error occurred while searching for jobs.",

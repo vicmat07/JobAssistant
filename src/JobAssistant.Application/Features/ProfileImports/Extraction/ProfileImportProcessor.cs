@@ -48,11 +48,14 @@ internal class ProfileImportProcessor(
 
             var builder = new ProfileDraftBuilder(contact.RemainingText);
             var profile = builder.Build(output, contact.Email, contact.Phone);
+            logger.LogEvaluation(
+                "extraction_accuracy", builder.FoundValues, builder.CheckedValues, "extracted values are in the document");
             context.CandidateProfiles.Add(profile);
             import.Complete(profile.Id, builder.Warnings);
         }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
+            Activity.Current?.SetStatus(ActivityStatusCode.Error);
             logger.LogError(ex, "Import {ImportId} failed", id);
             import.Fail(ex is LlmException ? ex.Message : "An unexpected error occurred while importing the document.");
         }

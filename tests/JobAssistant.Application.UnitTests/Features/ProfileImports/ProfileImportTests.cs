@@ -45,6 +45,7 @@ public class ProfileImportTests
         Assert.Equal(new DateTime(2019, 3, 1), experience.FromDate);
         string[] expected = ["Kubernetes", "Rust", "Porto", "set to Intermediate: C#", "set to Intermediate: English", "No phone number"];
         Assert.All(expected, x => Assert.Contains(builder.Warnings, warning => warning.Contains(x)));
+        Assert.Equal((5, 9), (builder.FoundValues, builder.CheckedValues));
     }
 
     [Fact]

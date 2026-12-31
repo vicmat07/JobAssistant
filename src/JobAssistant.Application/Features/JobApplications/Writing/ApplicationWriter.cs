@@ -1,6 +1,8 @@
+using JobAssistant.Application.Common;
 using JobAssistant.Application.Common.Llm;
 using JobAssistant.Application.Features.Profiles;
 using JobAssistant.Domain.JobApplications;
+using Microsoft.Extensions.Logging;
 
 namespace JobAssistant.Application.Features.JobApplications.Writing;
 
@@ -10,13 +12,15 @@ namespace JobAssistant.Application.Features.JobApplications.Writing;
 /// </summary>
 internal class ApplicationWriter(
     IAgent<WriterInput, WriterOutput> writer,
-    IAgent<ReviewInput, ReviewOutput> reviewer)
+    IAgent<ReviewInput, ReviewOutput> reviewer,
+    ILogger<ApplicationWriter> logger)
 {
     private const int MaxAttempts = 2;
 
     public async Task<ApplicationDraft> WriteAsync(
         JobInformation job, FitReport report, CandidateProfileDto profile, CancellationToken cancellationToken)
     {
+        using var workflow = Telemetry.StartWorkflow("application_writing");
         var facts = new ProfileFacts(profile, DateOnly.FromDateTime(DateTime.UtcNow));
         var positions = profile.ExperienceItems
             .Select((x, index) => new WriterPosition(index, x.Title, x.Employer, x.Description, x.Technologies))
@@ -43,6 +47,9 @@ internal class ApplicationWriter(
                 new ReviewInput(job.Title, job.Company, facts.All, [.. statements.Select(x => new ReviewStatement(x.Id, x.Text))]),
                 cancellationToken);
             var checks = statements.ToDictionary(x => x.Id, x => Check(x, review, facts));
+            logger.LogEvaluation(
+                "fact_check", checks.Values.Count(x => x.IsSupported), checks.Count,
+                $"statements are supported by the profile in attempt {attempt}");
 
             if (checks.Values.All(x => x.IsSupported) || attempt == MaxAttempts)
                 return BuildDraft(written, statements, checks, knownSkills, job, profile);

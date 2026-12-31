@@ -472,7 +472,35 @@ Ollama decides how many requests it really runs in parallel. Set `OLLAMA_NUM_PAR
 
 To find out what happened with one job, search the logs for its id, open a line and follow its `trace_id`. The trace shows every model call and database query with its duration.
 
-Logs and metrics are kept for 30 days and traces for 14 days, in the volume `grafana_data`. To change the dashboard for good, edit it in Grafana, export it as JSON and replace [`observability/dashboard.json`](observability/dashboard.json).
+### AI observability
+
+The dashboard **JobAssistant AI** ([http://localhost:3000/d/jobassistant-ai](http://localhost:3000/d/jobassistant-ai), or the link *AI* at the top of the first one) shows how the model is doing. The names of spans, metrics and events follow the [OpenTelemetry conventions for generative AI](https://github.com/open-telemetry/semantic-conventions-genai) where these cover it, so other tools can read them too. The conventions are still in development, so names can change with package updates.
+
+| Question | Where to look |
+|---|---|
+| Which agent is slow or fails, and why? | Time per call, Failures. The types are `unavailable`, `timeout`, `invalid_output` and `guardrail_blocked`. |
+| Is the model overloaded? | Time to first token, which includes waiting for other calls, and tokens per second |
+| Is input being cut off? | Context window used. From 90% on, a warning is logged. |
+| Are the answers any good? | Scores. See below. |
+| What happened in one job? | Latest agent calls. The trace shows each agent with its guardrails and model call. |
+| Did a new prompt help? | The prompt version in traces and logs changes with the text of the prompt |
+
+The app scores answers from 0 to 1 and reports each score as a `gen_ai.evaluation.result` event:
+
+| Score | What it measures |
+|---|---|
+| `fit_evidence` | Requirements that were assessed, with existing evidence when met |
+| `fact_check` | Written statements that the profile supports, for each attempt |
+| `extraction_accuracy` | Names, titles, skills and so on of an imported resume that are really in the document |
+| `user_decision` | 1 when a user approves a match, 0 when they reject it |
+
+`fact_check` relies on the verdict of the model itself, so treat it as a trend and not as proof.
+
+**To see prompts and answers in the traces,** put `CAPTURE_PROMPTS=true` in `.env` and run `docker compose up -d`. They contain resumes and stay in the traces for 14 days, so turn it off again afterwards.
+
+### Keep and change
+
+Logs and metrics are kept for 30 days and traces for 14 days, in the volume `grafana_data`. To change the dashboard for good, edit it in Grafana, export it as JSON and replace [`dashboard.json` or `ai-dashboard.json`](observability).
 
 To see an API that runs outside Docker as well, set these before you start it:
 
@@ -583,7 +611,7 @@ Versions are managed centrally in [`Directory.Packages.props`](Directory.Package
 - **The email and phone fields of a profile are never sent to the model.** In a PDF they are recognized by their format, so an unusual one can be missed.
 - **Uploaded PDFs are not stored.** Their text is kept until the import has finished and is then deleted.
 - **Jobicy only receives the query and region** of a search, no profile data.
-- **Logs and traces have no names, documents or prompts,** but they do have ids. One exception: when the model gives an unusable answer, up to 500 characters of it are logged with the error, and these can quote a resume.
+- **Logs and traces have no names, documents or prompts,** unless you [turn that on](#ai-observability), but they do have ids. One exception: when the model gives an unusable answer, up to 500 characters of it are logged with the error, and these can quote a resume.
 - **The dashboard has no login.** It only accepts connections from your own computer. Set a password before you change that.
 - **Job descriptions and resumes are treated as untrusted.** Prompt injection is filtered, but no filter catches everything.
 

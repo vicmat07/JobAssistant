@@ -19,6 +19,12 @@
   "links": [
     {
       "type": "link",
+      "title": "AI",
+      "icon": "dashboard",
+      "url": "/d/jobassistant-ai"
+    },
+    {
+      "type": "link",
       "title": "Explore traces",
       "icon": "external link",
       "url": "/a/grafana-exploretraces-app/explore"

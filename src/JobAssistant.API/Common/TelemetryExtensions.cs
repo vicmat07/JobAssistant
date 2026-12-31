@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using AgentGuard.Core.Telemetry;
 using JobAssistant.Application.Common;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
@@ -19,10 +20,10 @@ internal static class TelemetryExtensions
         builder.Services.AddOpenTelemetry()
             .WithLogging(null, options => options.IncludeFormattedMessage = true)
             .WithMetrics(metrics => metrics
-                .AddMeter(Telemetry.Name, "System.Runtime")
+                .AddMeter(Telemetry.Name, AgentGuardTelemetry.SourceName, "System.Runtime")
                 .AddAspNetCoreInstrumentation())
             .WithTracing(tracing => tracing
-                .AddSource(Telemetry.Name)
+                .AddSource(Telemetry.Name, AgentGuardTelemetry.SourceName)
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddSqlClientInstrumentation()

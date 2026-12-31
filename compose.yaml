@@ -20,6 +20,8 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://grafana:4317"
       OTEL_SERVICE_NAME: jobassistant-api
       OTEL_METRIC_EXPORT_INTERVAL: "15000"
+      # "true" adds prompts and answers to the traces. They contain resumes, so only turn this on to find a problem.
+      OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: "${CAPTURE_PROMPTS:-false}"
     ports:
       - "8080:8080"
     depends_on:
@@ -57,6 +59,7 @@ services:
       - "127.0.0.1:4317:4317"
     volumes:
       - ./observability/dashboard.json:/otel-lgtm/jobassistant/dashboard.json:ro
+      - ./observability/ai-dashboard.json:/otel-lgtm/jobassistant/ai-dashboard.json:ro
       - ./observability/provisioning.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/jobassistant.yaml:ro
       - grafana_data:/data
 

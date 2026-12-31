@@ -54,6 +54,7 @@ internal class ApplicationJobProcessor(
         // On shutdown the status stays as it is, and the job continues from there at the next start.
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested && ex is not DbUpdateException)
         {
+            Activity.Current?.SetStatus(ActivityStatusCode.Error);
             logger.LogError(ex, "Job {JobId} failed", jobId);
             submission.Fail(ex is LlmException ? ex.Message : "An unexpected error occurred while processing the application.");
         }

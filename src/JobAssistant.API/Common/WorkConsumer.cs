@@ -36,7 +36,8 @@ internal class WorkConsumer(
             async (item, cancellationToken) =>
             {
                 using var logScope = logger.BeginScope("Processing: {WorkItem}", item);
-                using var activity = Telemetry.Activities.StartActivity($"Process {item.Type}");
+                using var activity = Telemetry.Activities.StartActivity($"Process {item.Type}")
+                    ?.SetTag("jobassistant.work.id", item.Id);
                 Telemetry.RunningWork.Add(1);
                 try
                 {

@@ -53,8 +53,10 @@ public static class DependencyInjection
                     o.AddOllamaOption(OllamaOption.NumCtx, options.ContextLength);
                     o.Temperature ??= 0.2f; // Facts matter more than variety here.
                 })
-                .UseOpenTelemetry(sourceName: Telemetry.Name) // Without the prompts and answers.
-                .Build();
+                // Without the prompts and answers, unless OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT is true.
+                .Use(inner => new StreamingChatClient(inner))
+                .UseOpenTelemetry(sourceName: Telemetry.Name)
+                .Build(sp);
             
             // No topic check: users cannot chat with the model, and it rejected job descriptions from other fields.
             var guardedClient = chatClient.UseAgentGuard(g => g

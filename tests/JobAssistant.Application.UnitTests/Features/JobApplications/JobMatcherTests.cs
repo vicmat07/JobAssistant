@@ -11,6 +11,7 @@ public class JobMatcherTests
 
     private readonly IAgent<AnalysisInput, AnalysisOutput> _analysis = Substitute.For<IAgent<AnalysisInput, AnalysisOutput>>();
     private readonly IAgent<MatchingInput, MatchingOutput> _matching = Substitute.For<IAgent<MatchingInput, MatchingOutput>>();
+    private readonly RecordingLogger<JobMatcher> _logger = new();
 
     [Fact]
     public async Task Report_links_each_requirement_to_profile_evidence()
@@ -27,6 +28,8 @@ public class JobMatcherTests
         Assert.Equal([RequirementVerdict.Met, RequirementVerdict.Missing, RequirementVerdict.Missing], report.Requirements.Select(x => x.Verdict));
         Assert.Equal(new Evidence("Summary", "Engineer"), Assert.Single(report.Requirements[0].Evidence));
         Assert.Equal(33, report.FitScore);
+        var evaluation = Assert.Single(_logger.Evaluations);
+        Assert.Equal(("fit_evidence", "fail", 0.33), (evaluation.Name, evaluation.Label, evaluation.Score));
     }
 
     [Fact]
@@ -55,5 +58,5 @@ public class JobMatcherTests
             "Other title", "Acme", " ", [.. names.Select(x => new JobRequirement(x, RequirementType.Required))]));
 
     private Task<(JobInformation Job, FitReport Report)> MatchAsync() =>
-        new JobMatcher(_analysis, _matching).MatchAsync(Job, TestData.Profile, CancellationToken.None);
+        new JobMatcher(_analysis, _matching, _logger).MatchAsync(Job, TestData.Profile, CancellationToken.None);
 }

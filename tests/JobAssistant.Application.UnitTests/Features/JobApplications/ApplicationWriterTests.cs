@@ -9,6 +9,7 @@ public class ApplicationWriterTests
 {
     private readonly IAgent<WriterInput, WriterOutput> _writer = Substitute.For<IAgent<WriterInput, WriterOutput>>();
     private readonly IAgent<ReviewInput, ReviewOutput> _reviewer = Substitute.For<IAgent<ReviewInput, ReviewOutput>>();
+    private readonly RecordingLogger<ApplicationWriter> _logger = new();
     private Func<ReviewStatement, ReviewResult> _review = x => Review(["F1"], true);
 
     public ApplicationWriterTests()
@@ -89,6 +90,21 @@ public class ApplicationWriterTests
     }
 
     [Fact]
+    public async Task Every_fact_check_is_reported_without_quoting_the_documents()
+    {
+        SetUnsupported("I built APIs.");
+
+        await WriteAsync();
+
+        Assert.Equal(2, _logger.Evaluations.Count);
+        Assert.All(_logger.Evaluations, x =>
+        {
+            Assert.Equal(("fact_check", "fail", 0.88), (x.Name, x.Label, x.Score));
+            Assert.DoesNotContain("APIs", x.Message);
+        });
+    }
+
+    [Fact]
     public async Task Intentions_need_no_evidence()
     {
         SetReview(_ => new ReviewResult(0, [new ReviewedClaim("Eager to talk", ClaimKind.Intention, [], false)]));
@@ -105,7 +121,7 @@ public class ApplicationWriterTests
 
     private void SetReview(Func<ReviewStatement, ReviewResult> review) => _review = review;
 
-    private Task<ApplicationDraft> WriteAsync() => new ApplicationWriter(_writer, _reviewer).WriteAsync(
+    private Task<ApplicationDraft> WriteAsync() => new ApplicationWriter(_writer, _reviewer, _logger).WriteAsync(
         new JobInformation("Developer", "Acme", "We need C#", null, null, []),
         FitReport.Create([RequirementAssessment.Create(
             new JobRequirement("C#", RequirementType.Required), RequirementVerdict.Met, "", [new Evidence("Skills", "C#")])]),

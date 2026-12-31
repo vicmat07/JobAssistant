@@ -77,7 +77,8 @@ This solution follows strict **Clean Architecture** principles. Dependencies poi
 
 * **C# Style:** Use file-scoped namespaces, primary constructors for DI, and nullable reference types (`<Nullable>enable</Nullable>`).
 * **Error Handling:** Use the **Result pattern** (e.g., `Result<T>`) for expected business/validation failures rather than throwing exceptions. Convert failed `Result` objects to RFC 7807 `ProblemDetails` in `ApiControllerBase`.
-* **Logs:** Use message templates with named values. The dashboard in `observability/dashboard.json` counts the values `WorkType`, `Status`, `ModelTask`, `ModelResult`, `Seconds`, `InputTokens` and `OutputTokens`, so update it when you rename them. Never log names, documents, prompts or other personal data.
+* **Logs:** Use message templates with named values. The dashboards in `observability` use the values `WorkType`, `Status`, `ModelTask`, `ModelResult`, `ErrorType`, `Seconds`, `InputTokens`, `OutputTokens` and `ContextPercent`, so update them when you rename one. Never log names, documents, prompts or other personal data.
+* **AI telemetry:** Call the model only through `IStructuredLlmClient`, which reports every call. Name spans, metrics and attributes by the OpenTelemetry conventions for generative AI (`gen_ai.*`), or `jobassistant.*` when these have no name for it. Report checks of an answer with `logger.LogEvaluation()`.
 * **Async/Await:** Always pass and propagate `CancellationToken` through all async controller actions, MediatR handlers, and EF Core queries.
 * **EF Core Queries:** Always append `.AsNoTracking()` to read-only queries in Query handlers.
 
